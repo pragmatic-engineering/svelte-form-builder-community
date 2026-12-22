@@ -1,6 +1,6 @@
-import type { ConditionManager } from '$lib/lib/ConditionManager';
-import type { OptionsProcessor } from '$lib/lib/OptionsProcessor';
-import { TabManager } from '$lib/Tabs/TabManager';
+import type { ConditionManager } from '#lib/lib/ConditionManager';
+import type { OptionsProcessor } from '#lib/lib/OptionsProcessor';
+import { TabManager } from '#lib/Tabs/TabManager';
 import type {
 	ComponentImport,
 	BuilderOptions,
@@ -8,12 +8,12 @@ import type {
 	FormDefinition,
 	Field,
 	views
-} from '$lib/Utils/types';
+} from '#lib/Utils/types';
 import { writable, derived } from 'svelte/store';
 
 export const importedComponents = writable([] as ComponentImport[]);
 
-export const mainDefinition = writable({} as FormDefinition[]);
+export const mainDefinition = writable<FormDefinition[]>([]);
 
 export const opts = writable({} as BuilderOptions);
 
@@ -23,6 +23,9 @@ export const isPointerOverFieldStore = writable(false);
 export const focusedField = writable({} as Field);
 export const propertyField = writable({} as Field);
 export const showPropertyPanel = writable(false);
+export const selectedField = writable<Field | null>(null);
+export type MobilePanel = 'add' | 'edit' | null;
+export const mobilePanel = writable<MobilePanel>(null);
 export const tabPropertiesOpen = writable(false);
 
 export const componentSelectionStyle = writable({} as CSSStyleDeclaration);

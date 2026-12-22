@@ -5,12 +5,12 @@ import {
 	opts,
 	reloadConditions,
 	view
-} from '$lib/Utils/store';
+} from '#lib/Utils/store';
 import { get } from 'svelte/store';
-import { TabManager } from '$lib/Tabs/TabManager';
+import { TabManager } from '#lib/Tabs/TabManager';
 import merge from 'lodash.merge';
 
-import { DefinitionManager } from '$lib/lib/DefinitionManager';
+import { DefinitionManager } from '#lib/lib/DefinitionManager';
 import {
 	defaultHTMLAttributes,
 	defaultDataAttributes,
@@ -18,12 +18,12 @@ import {
 	defaultHasChoices,
 	defaultNoTooltipProperties,
 	defaultDisabledHTMLAttributes
-} from '$lib/lib/DefaultAttributeMap';
+} from '#lib/lib/DefaultAttributeMap';
 
-import type { BuilderOptions, ComponentOptions } from '$lib/Utils/types';
-import { ThemeMap } from '$lib/Utils/Misc/Theme';
-import type { FormComponentsType, FormDefinition, FormTab } from '$lib/Utils/types';
-import { DynamicImportMap, flavor } from '$lib/Utils/Misc/flavor';
+import type { BuilderOptions, ComponentOptions } from '#lib/Utils/types';
+import { ThemeMap } from '#lib/Utils/Misc/Theme';
+import type { FormComponentsType, FormDefinition, FormTab } from '#lib/Utils/types';
+import { DynamicImportMap } from '#lib/Utils/Misc/flavor';
 
 export class OptionsProcessor {
 	usedComponents: FormComponentsType[] = [];
@@ -34,7 +34,14 @@ export class OptionsProcessor {
 			activeTabOrderValue: 1,
 			enableTabs: true,
 			confirmRemoveField: true,
-			confirmRemoveTab: true
+			confirmRemoveTab: true,
+			toastOptions: {
+				enabled: true,
+				duration: 4000,
+				position: 'bottom-center',
+				richColors: true,
+				closeButton: true
+			}
 		};
 
 		//Set theme
@@ -52,13 +59,6 @@ export class OptionsProcessor {
 
 		if (!options.formDefinition) {
 			options.formDefinition = [];
-		}
-
-		if (flavor != 'enterprise') {
-			if (!options.disabledViews) {
-				options.disabledViews = {};
-			}
-			options.disabledViews.conditions = true;
 		}
 
 		//options = Object.assign({}, defaults, options);
@@ -176,15 +176,11 @@ export class OptionsProcessor {
 			defaultNoTooltipProperties[componentOptions.componentName];
 
 		//Combine disabled HTML Attributes
-		if (componentOptions.disabledHtmlAttributes) {
-			componentOptions.disabledHtmlAttributes = [
-				...componentOptions.disabledHtmlAttributes,
-				...defaultDisabledHTMLAttributes[componentOptions.componentName]
-			];
-		} else {
-			componentOptions.disabledHtmlAttributes =
-				defaultDisabledHTMLAttributes[componentOptions.componentName];
-		}
+		const defaultDisabled = defaultDisabledHTMLAttributes[componentOptions.componentName] ?? [];
+		componentOptions.disabledHtmlAttributes = [
+			...(componentOptions.disabledHtmlAttributes ?? []),
+			...defaultDisabled
+		];
 	}
 
 	private LoadComponent(componentName: FormComponentsType): ComponentOptions {
@@ -253,8 +249,11 @@ export class OptionsProcessor {
 	}
 
 	public async ReLoadDefinition(definition: BuilderOptions) {
-		get(opts).formDefinition = definition.formDefinition;
-		get(opts).conditions = definition.conditions;
+		const currentOptions = get(opts);
+		currentOptions.formDefinition = definition.formDefinition;
+		currentOptions.conditions = definition.conditions;
+		// Keep the processor on the current store object; settings updates can replace it.
+		this.opts = currentOptions;
 		if (definition.conditions) {
 			reloadConditions.set(true);
 		}

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { CustomDataAttribute } from '$lib/Utils/types';
-	import Checkbox from '$lib/Form/PropertyPanel/PropertyPanelUtilities/Checkbox.svelte';
-	import SelectSlot from '$lib/Form/PropertyPanel/PropertyPanelUtilities/SelectSlot.svelte';
-	import TextSlot from '$lib/Form/PropertyPanel/PropertyPanelUtilities/TextSlot.svelte';
-	import Label from '$lib/Form/PropertyPanel/PropertyPanelUtilities/Label.svelte';
+	import type { CustomDataAttribute } from '#lib/Utils/types';
+	import Checkbox from '#lib/Form/PropertyPanel/PropertyPanelUtilities/Checkbox.svelte';
+	import SelectSlot from '#lib/Form/PropertyPanel/PropertyPanelUtilities/SelectSlot.svelte';
+	import TextSlot from '#lib/Form/PropertyPanel/PropertyPanelUtilities/TextSlot.svelte';
+	import Label from '#lib/Form/PropertyPanel/PropertyPanelUtilities/Label.svelte';
 
 	export let dataAttribute: CustomDataAttribute;
 	export let guid: string;
@@ -13,6 +13,8 @@
 {#if dataAttribute && dataAttribute.label}
 	{#if dataAttribute.isButton}
 		<button
+			type="button"
+			class="tool-button"
 			on:click={(e) => dataAttribute.buttonHandler && dataAttribute.buttonHandler(e, dataAttribute)}
 			>{dataAttribute.label}</button
 		>
@@ -45,7 +47,7 @@
 	{:else if dataAttribute.valueType == 'string' || typeof dataAttribute.value === 'string'}
 		<TextSlot>
 			<Label forName={id} label={dataAttribute.label} />
-			<div contenteditable="true" type="text" {id} bind:textContent={dataAttribute.value} />
+			<input type="text" {id} bind:value={dataAttribute.value} />
 		</TextSlot>
 	{:else if dataAttribute.valueType == 'number' || typeof dataAttribute.value === 'number'}
 		<TextSlot>

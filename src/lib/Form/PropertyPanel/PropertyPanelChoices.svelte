@@ -1,23 +1,26 @@
 <script lang="ts">
 	import { nanoid } from 'nanoid';
-	import Checkbox from '$lib/Form/PropertyPanel/PropertyPanelUtilities/Checkbox.svelte';
-	import Icon from '$lib/Utils/MiscComponents/Icon.svelte';
-	import { opts } from '$lib/Utils/store';
-	import type { ChoiceConfiguration, ChoiceElement, Field } from '$lib/Utils/types';
-	import { LibraryPrefix } from '$lib/Utils/Utils';
+	import Checkbox from '#lib/Form/PropertyPanel/PropertyPanelUtilities/Checkbox.svelte';
+	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
+	import { opts } from '#lib/Utils/store';
+	import type { ChoiceConfiguration, ChoiceElement, Field } from '#lib/Utils/types';
+	import { LibraryPrefix } from '#lib/Utils/Utils';
 	import { onMount } from 'svelte';
 
 	export let field: Field;
+	void field;
 	export let choiceConfiguration: ChoiceConfiguration | undefined;
 	export let customAttribute: any = undefined;
 
 	let showBulkAdd = false;
-	// let valueElements = [];
-	// let labelElements = [];
-	$: valueElements =
-		choiceConfiguration?.choices && choiceConfiguration.choices.map((i) => i.valueElement);
-	$: labelElements =
-		choiceConfiguration?.choices && choiceConfiguration.choices.map((i) => i.labelElement);
+	let valueElements: HTMLInputElement[] = [];
+	let labelElements: HTMLInputElement[] = [];
+	$: valueElements = (choiceConfiguration?.choices ?? [])
+		.map((i) => i.valueElement)
+		.filter(Boolean) as HTMLInputElement[];
+	$: labelElements = (choiceConfiguration?.choices ?? [])
+		.map((i) => i.labelElement)
+		.filter(Boolean) as HTMLInputElement[];
 
 	// $: {
 	//   console.log(valueElements, labelElements);
@@ -69,19 +72,15 @@
 			return;
 		}
 
-		const lastValueElement = valueElements[valueElements.length - 1];
+		const lastValueElement = valueElements.at(-1);
 		if (lastValueElement && !lastValueElement.value) {
 			e.preventDefault();
 		}
 
-		if (
-			lastValueElement &&
-			lastValueElement.value &&
-			valueElements[valueElements.length - 1] == e.currentTarget
-		) {
+		if (lastValueElement && lastValueElement.value && valueElements.at(-1) == e.currentTarget) {
 			addChoice();
 			setTimeout(() => {
-				labelElements[labelElements.length - 1].focus();
+				labelElements.at(-1)?.focus();
 			}, 0);
 		}
 	}
@@ -140,103 +139,177 @@
 	/>
 {/if}
 
-<div class="choices-content">
-	<span />
-	<b>Label</b>
-	<b>Value</b>
-
+<div class="choices-list">
 	{#if choiceConfiguration && choiceConfiguration.choices}
-		{#each choiceConfiguration.choices as choice, i}
-			<span class="delete" on:click={() => deleteChoice(choice)}
-				><Icon type="Delete" fill="red" size="18" /></span
-			>
-			<input
-				type="text"
-				bind:this={choice.labelElement}
-				bind:value={choice.label}
-				on:keydown={(e) => onKeyDownLabel(e)}
-			/>
-			<input
-				type="text"
-				bind:this={choice.valueElement}
-				bind:value={choice.value}
-				on:keydown={(e) => onKeyDownValue(e)}
-			/>
+		{#each choiceConfiguration.choices as choice, i (i)}
+			<div class="choice-card">
+				<div class="choice-field">
+					<label for={`${LibraryPrefix}-${field.htmlAttributes?.id ?? 'choice'}-label-${i}`}>Label</label>
+					<input
+						type="text"
+						id={`${LibraryPrefix}-${field.htmlAttributes?.id ?? 'choice'}-label-${i}`}
+						bind:this={choice.labelElement}
+						bind:value={choice.label}
+						on:keydown={(e) => onKeyDownLabel(e)}
+					/>
+				</div>
+				<div class="choice-field">
+					<label for={`${LibraryPrefix}-${field.htmlAttributes?.id ?? 'choice'}-value-${i}`}>Value</label>
+					<input
+						type="text"
+						id={`${LibraryPrefix}-${field.htmlAttributes?.id ?? 'choice'}-value-${i}`}
+						bind:this={choice.valueElement}
+						bind:value={choice.value}
+						on:keydown={(e) => onKeyDownValue(e)}
+					/>
+				</div>
+				<button
+					type="button"
+					class="delete-choice"
+					aria-label={`Delete choice ${choice.label ?? i + 1}`}
+					title="Delete choice"
+					on:click={() => deleteChoice(choice)}
+				>
+					<Icon type="Delete" fill="#b91c1c" size="18" />
+				</button>
+			</div>
 		{/each}
 	{/if}
-
-	<span />
-	<b>
-		<div class="button-container" on:click={() => addChoice()}>
-			<span class="button-wrap tool-button">
-				<span>Add</span>
-				<Icon size="20px" type="CirclePlus" />
-			</span>
-		</div>
-	</b>
-	<span />
 </div>
 
-<hr />
+<button type="button" class="tool-button add-choice" on:click={() => addChoice()}>
+	Add choice
+	<Icon size="18px" type="CirclePlus" />
+</button>
 
 <div class="choice-tools">
-	<button class="tool-button" on:click={() => (showBulkAdd = true)}>Bulk Add</button>
+	<button type="button" class="tool-button" on:click={() => (showBulkAdd = true)}>Bulk add</button>
 	<button
+		type="button"
 		class="tool-button"
 		on:click={() => {
 			if (choiceConfiguration) {
 				choiceConfiguration.choices = undefined;
 			}
-			// https://github.com/sveltejs/svelte/issues/7850
-			// setTimeout(() => {
-			//   valueElements = [];
-			//   labelElements = [];
-			// }, 0);
-		}}>Clear All</button
+		}}>Clear all</button
 	>
 </div>
 
 {#if showBulkAdd}
-	<ul>
-		<li>Paste a list of items</li>
-		<li>Optionally use | to split Label|Value</li>
-	</ul>
+	<p class="bulk-help">Paste one choice per line. Use | to split Label|Value.</p>
 
-	<div>
-		<textarea bind:this={bulkAddTextArea} class="bulk-add-textarea" rows="20" />
-		<button on:click={doBulkAdd}>Save</button>
+	<div class="bulk-add">
+		<textarea
+			bind:this={bulkAddTextArea}
+			class="bulk-add-textarea"
+			rows="8"
+			aria-label="Bulk choices"
+		></textarea>
+		<button type="button" class="tool-button" on:click={doBulkAdd}>Save choices</button>
 	</div>
 {/if}
 
 <style>
-	.bulk-add-textarea {
-		width: 98%;
+	.choices-list {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-bottom: 8px;
 	}
-	.delete {
-		justify-self: center;
+
+	.choice-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+		align-items: end;
+		gap: 8px;
+		padding: 10px;
+		border: 1px solid #e2e8f0;
+		border-radius: 8px;
+		background: #f8fafc;
+	}
+
+	.choice-field {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.choice-field label {
+		font-size: 12px;
+		font-weight: 500;
+		color: #475569;
+	}
+
+	.choice-field input {
+		width: 100%;
+	}
+
+	.delete-choice {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 1px solid #fecaca;
+		border-radius: 7px;
+		background: #ffffff;
+		cursor: pointer;
+	}
+
+	.delete-choice:hover {
+		background: #fef2f2;
+	}
+
+	.delete-choice:focus-visible {
+		outline: 2px solid #2563eb;
+		outline-offset: 1px;
+	}
+
+	.add-choice {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 8px;
+	}
+
+	.bulk-add-textarea {
+		width: 100%;
+		min-height: 120px;
+	}
+
+	.bulk-help {
+		margin: 8px 0;
+		font-size: 13px;
+		color: #475569;
+	}
+
+	.bulk-add {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		align-items: flex-start;
 	}
 
 	.choice-tools {
 		display: flex;
-		justify-content: space-evenly;
+		gap: 8px;
+		flex-wrap: wrap;
 	}
 
-	.choices-content {
-		display: grid;
-		grid-template-columns: 4% 50% 42%;
-		gap: 7px;
-	}
+	@media (max-width: 900px) {
+		.choice-card {
+			grid-template-columns: 1fr auto;
+		}
 
-	.button-container {
-		display: flex;
-		padding: 4px;
-	}
-	.button-wrap {
-		display: flex;
-		gap: 4px;
-	}
+		.choice-card .choice-field:first-child {
+			grid-column: 1 / -1;
+		}
 
-	.tool-button {
-		border: 1px solid rgb(165, 163, 163) !important;
+		.delete-choice {
+			width: 44px;
+			height: 44px;
+		}
 	}
 </style>

@@ -1,18 +1,25 @@
-import type { Field, FormDefinition } from '$lib/Utils/types';
+import type { Field, FormDefinition } from '#lib/Utils/types';
 import {
 	isPointerOverFieldStore,
 	focusedField,
 	propertyField,
 	showPropertyPanel,
+	selectedField,
 	opts
-} from '$lib/Utils/store';
+} from '#lib/Utils/store';
 import { get } from 'svelte/store';
-import { CScope } from '$lib/Utils/Utils';
+import { CScope } from '#lib/Utils/Utils';
 
 export class QuickMenuUtils {
 	constructor(public definition: FormDefinition) {}
 
+	static selectField(field: Field) {
+		selectedField.set(field);
+		focusedField.set(field);
+	}
+
 	static editField(field: Field) {
+		selectedField.set(field);
 		const isShown = get(showPropertyPanel);
 
 		const existingField = get(propertyField);

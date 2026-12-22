@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { DefinitionManager } from '$lib/lib/DefinitionManager';
-	import { optionsProcessorStore, opts } from '$lib/Utils/store';
-	import type { BuilderOptions } from '$lib/Utils/types';
-	import { CScope } from '$lib/Utils/Utils';
-	import { validateDefinitions } from '$lib/lib/Validation';
-	import { TabManager } from '$lib/Tabs/TabManager';
+	import { DefinitionManager } from '#lib/lib/DefinitionManager';
+	import { optionsProcessorStore, opts } from '#lib/Utils/store';
+	import type { BuilderOptions } from '#lib/Utils/types';
+	import { CScope } from '#lib/Utils/Utils';
+	import { validateDefinitions } from '#lib/lib/Validation';
+	import { TabManager } from '#lib/Tabs/TabManager';
+	import { toast } from '#lib/toast';
 
 	export let contentData: string;
 	export let customContentData: any;
@@ -21,116 +22,147 @@
 		}
 
 		contentData = validationErrors;
-		console.log(contentData);
 	}
 
 	function getData() {
 		contentData = DefinitionManager.getData(undefined);
-		console.log(contentData);
+	}
+
+	function safeDownloadStamp() {
+		const now = new Date();
+		const pad = (value: number) => String(value).padStart(2, '0');
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 	}
 
 	function downloadDefinition() {
-		var toDownload = new Blob([DefinitionManager.getData(undefined)], {
-			type: 'data:application/octet-stream'
+		const blob = new Blob([DefinitionManager.getData(undefined)], {
+			type: 'application/json'
 		});
-		var link = window.URL.createObjectURL(toDownload);
-		var el = document.createElement('a');
-		el.href = link;
-		el.download = `FormDefinition.${new Date().toLocaleString()}.json`;
-		el.click();
-		window.URL.revokeObjectURL(link);
+		const link = window.URL.createObjectURL(blob);
+		const element = document.createElement('a');
+		element.href = link;
+		element.download = `FormDefinition-${safeDownloadStamp()}.json`;
+		document.body.appendChild(element);
+		element.click();
+		element.remove();
+		setTimeout(() => window.URL.revokeObjectURL(link), 0);
+		toast.success('Definition exported');
 	}
 
-	let files: FileList;
-	$: {
-		if (files) {
-			readFiles();
+	async function onFileChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const selectedFile = input.files?.[0];
+		if (selectedFile) {
+			await readFile(selectedFile);
 		}
+		// Reset so selecting the same file again still fires a change event
+		input.value = '';
 	}
 
-	async function readFiles() {
-		for (let index = 0; index < files.length; index++) {
-			const file = files[index];
-			const definition: BuilderOptions = JSON.parse(await file.text());
+	async function readFile(selectedFile: File) {
+		try {
+			const definition = JSON.parse(await selectedFile.text()) as BuilderOptions;
+			if (!definition || !Array.isArray(definition.formDefinition)) {
+				throw new Error('The file does not contain a formDefinition list.');
+			}
+			if (!confirm('Replace the current form with this imported definition?')) {
+				return;
+			}
 			await $optionsProcessorStore.ReLoadDefinition(definition);
-			files = [] as unknown as FileList;
+			toast.success('Definition imported');
+		} catch (error) {
+			const message = error instanceof Error ? error.message : 'Could not read the file.';
+			toast.error(`Import failed: ${message}`);
 		}
+	}
+
+	function clearCurrentTab() {
+		const tab = TabManager.getActiveTabDefinition()?.tab;
+		if (!tab || !confirm('Clear every field from this tab?')) {
+			return;
+		}
+		DefinitionManager.clearData(tab);
+		toast.success('Current tab cleared');
+	}
+
+	function clearAllTabs() {
+		if (!confirm('Clear every tab and field in this form?')) {
+			return;
+		}
+		DefinitionManager.clearData();
+		toast.success('Form cleared');
+	}
+
+	async function runCustomTool(tool: NonNullable<typeof $opts.customBuildTools>[number]) {
+		contentData = '';
+		customContentData = await tool.onClick.call(undefined, {});
 	}
 </script>
 
 {#if !$opts.disabledBuildTools?.getData}
-	<button class="tool-button" on:click={getData}>Show Definition</button>
+	<button type="button" class="tool-button" on:click={getData}>Show definition</button>
 {/if}
 
 {#if !$opts.disabledBuildTools?.validateDefinition}
-	<button class="tool-button" on:click={validate}>Validate Definition</button>
+	<button type="button" class="tool-button" on:click={validate}>Validate definition</button>
 {/if}
 
 {#if !$opts.disabledBuildTools?.exportDefinition}
-	<button
-		class="tool-button"
-		on:click={() => {
-			downloadDefinition();
-		}}>Export Definition</button
-	>
+	<button type="button" class="tool-button" on:click={downloadDefinition}>Export definition</button>
 {/if}
 
-{#if !$opts.disabledBuildTools?.importDefinition}
-	{#key files}
+	{#if !$opts.disabledBuildTools?.importDefinition}
 		<div class="file-input">
-			<input type="file" id={CScope('file-import')} class="file" bind:files />
-			<label for={CScope('file-import')} class="tool-button">
-				Import Definition
-				<p class="file-name" />
-			</label>
+			<input
+				type="file"
+				id={CScope('file-import')}
+				class="file"
+				accept="application/json,.json"
+				on:change={onFileChange}
+			/>
+			<label for={CScope('file-import')} class="tool-button">Import definition</label>
 		</div>
-	{/key}
-{/if}
+	{/if}
 
 {#if !$opts.disabledBuildTools?.clearCurrentTab}
-	<button
-		class="tool-button"
-		on:click={() => {
-			DefinitionManager.clearData(TabManager.getActiveTabDefinition().tab);
-		}}>Clear Current Tab</button
-	>
+	<button type="button" class="tool-button" on:click={clearCurrentTab}>Clear current tab</button>
 {/if}
 
 {#if !$opts.disabledBuildTools?.clearData}
-	<button
-		class="tool-button"
-		on:click={() => {
-			DefinitionManager.clearData();
-		}}>Clear All Tabs</button
-	>
+	<button type="button" class="tool-button" on:click={clearAllTabs}>Clear all tabs</button>
 {/if}
 
 {#if $opts.customBuildTools}
 	{#each $opts.customBuildTools as tool}
-		<button
-			class="tool-button"
-			on:click={() => {
-				contentData = '';
-				customContentData = tool.onClick.call(undefined, {});
-			}}>{tool.buttonText}</button
-		>
+		<button type="button" class="tool-button" on:click={() => runCustomTool(tool)}>{tool.buttonText}</button>
 	{/each}
 {/if}
 
 <style>
+	.file-input {
+		position: relative;
+	}
+
 	.file {
 		opacity: 0;
 		width: 0.1px;
 		height: 0.1px;
 		position: absolute;
+		left: 0;
+		top: 0;
+		pointer-events: none;
 	}
 
 	.file-input label {
-		padding: 3px;
 		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
+	}
+
+	.file-input label:focus-within {
+		outline: 2px solid #2563eb;
+		outline-offset: 1px;
 	}
 </style>

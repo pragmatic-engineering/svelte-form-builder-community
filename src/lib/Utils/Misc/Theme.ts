@@ -1,125 +1,129 @@
-import type { StyleConfig } from '$lib/Utils/types';
+import type { StyleConfig } from '#lib/Utils/types';
 
 export const Theme = ['Default', 'Dark'] as const;
-export type ThemeType = typeof Theme[number];
+export type ThemeType = (typeof Theme)[number];
 
 export const ThemeMap: Record<ThemeType, StyleConfig> = {
 	Default: {
 		root: {
 			css: {
-				color: 'black',
-				background: 'white'
+				color: '#1f2937',
+				background: '#ffffff',
+				backgroundColor: '#ffffff'
 			},
 			cssDropDownMenu: {
-				backgroundColor: '#eee'
+				backgroundColor: '#ffffff'
 			},
 			checkboxColor: 'primary',
-			toolButtonBackgroundColor: '#fafbfc',
-			toolButtonColor: '#24292e',
-			toolButtonHoverBackgroundColor: '#f3f4f6'
+			toolButtonBackgroundColor: '#ffffff',
+			toolButtonColor: '#1f2937',
+			toolButtonHoverBackgroundColor: '#f1f5f9'
 		},
 		header: {
 			css: {
-				background: '#8AAAE5'
+				background: '#f8fafc',
+				border: '1px solid #e2e8f0'
 			}
 		},
 		propertyPanel: {
-			propertyPanelHeaderBackground: '#E5C58A',
-			propertyPanelBackground: '#B7CCF4'
+			propertyPanelHeaderBackground: '#f8fafc',
+			propertyPanelBackground: '#ffffff'
 		},
 		form: {
-			pointerOverComponentBorder: '1px solid #00a4bd',
-			dragNDropHoverBackgroundColor: 'yellow',
-			emptyFormTextColor: 'black',
+			pointerOverComponentBorder: '1px solid #2563eb',
+			dragNDropHoverBackgroundColor: '#dbeafe',
+			emptyFormTextColor: '#64748b',
 			emptyFormMinHeight: '40vh',
 			cssDragNDropLeftRight: {
-				border: '1px dashed #0d99f2',
-				backgroundColor: '#e5f5f8',
-				borderRadius: '5px',
+				border: '1px dashed #93c5fd',
+				backgroundColor: '#eff6ff',
+				borderRadius: '8px',
 				height: '32px',
-				margin: '10px',
-				marginBottom: '10px'
+				margin: '8px',
+				marginBottom: '8px'
 			},
 			cssDragNDropTopBottom: {
-				border: '1px dashed #0d99f2',
-				backgroundColor: '#eaeff0',
-				borderRadius: '5px',
+				border: '1px dashed #93c5fd',
+				backgroundColor: '#f8fafc',
+				borderRadius: '8px',
 				height: '16px',
-				margin: '10px'
+				margin: '8px'
 			}
 		},
 		componentSelection: {
 			css: {
-				maxHeight: '50vh',
-				background: 'white',
-				border: '2px solid black'
+				maxHeight: 'calc(100vh - 160px)',
+				background: '#ffffff',
+				border: '1px solid #d7dde5'
 			},
-			utilityMenuHoverColor: 'purple',
-			componentItemHoverBackgroundColor: '#E8EFFD',
-			minimizedBorder: '4px solid red'
+			utilityMenuHoverColor: '#2563eb',
+			componentItemHoverBackgroundColor: '#eff6ff',
+			minimizedBorder: '1px solid #2563eb'
 		},
 		tab: {
-			activeTabColor: 'black',
-			activeTabBackgroundColor: 'white'
+			activeTabColor: '#1d4ed8',
+			activeTabBackgroundColor: '#eff6ff'
 		}
 	},
 	Dark: {
 		root: {
 			css: {
-				color: '#fff',
-				background: '#000C1D'
+				color: '#f8fafc',
+				background: '#0f172a',
+				backgroundColor: '#0f172a'
 			},
 			cssDropDownMenu: {
-				backgroundColor: '#122d42'
+				backgroundColor: '#1e293b'
 			},
 			checkboxColor: 'primary',
-			toolButtonBackgroundColor: '#122d42',
-			toolButtonColor: '#ffffffcc',
-			toolButtonHoverBackgroundColor: '#7e57c2'
+			toolButtonBackgroundColor: '#1e293b',
+			toolButtonColor: '#f8fafc',
+			toolButtonHoverBackgroundColor: '#334155'
 		},
 		header: {
 			css: {
-				background: '#282c34'
+				background: '#111827',
+				border: '1px solid #334155'
 			}
 		},
 		propertyPanel: {
-			propertyPanelHeaderBackground: '#5f7e97',
-			propertyPanelBackground: '#000C1D'
+			propertyPanelHeaderBackground: '#1e293b',
+			propertyPanelBackground: '#0f172a'
 		},
 		form: {
-			pointerOverComponentBorder: '1px solid #ffffff',
-			dragNDropHoverBackgroundColor: '#5f7e97',
-			emptyFormTextColor: '#fff',
+			pointerOverComponentBorder: '1px solid #93c5fd',
+			dragNDropHoverBackgroundColor: '#1e3a8a',
+			emptyFormTextColor: '#cbd5e1',
 			emptyFormMinHeight: '40vh',
 			cssDragNDropLeftRight: {
-				border: '1px dashed #5f7e9779',
-				backgroundColor: '#5f7e97',
-				borderRadius: '5px',
+				border: '1px dashed #60a5fa',
+				backgroundColor: '#172554',
+				borderRadius: '8px',
 				height: '32px',
-				margin: '10px',
-				marginBottom: '10px'
+				margin: '8px',
+				marginBottom: '8px'
 			},
 			cssDragNDropTopBottom: {
-				border: '1px dashed #5f7e9779',
-				backgroundColor: '#122d42',
-				borderRadius: '5px',
+				border: '1px dashed #60a5fa',
+				backgroundColor: '#1e293b',
+				borderRadius: '8px',
 				height: '16px',
-				margin: '10px'
+				margin: '8px'
 			}
 		},
 		componentSelection: {
 			css: {
-				maxHeight: '50vh',
-				background: '#122d42',
-				border: '2px solid #7e57c2cc'
+				maxHeight: 'calc(100vh - 160px)',
+				background: '#111827',
+				border: '1px solid #475569'
 			},
-			utilityMenuHoverColor: '#7e57c2',
-			componentItemHoverBackgroundColor: '#7e57c2',
-			minimizedBorder: '4px solid #7e57c2'
+			utilityMenuHoverColor: '#93c5fd',
+			componentItemHoverBackgroundColor: '#1e3a8a',
+			minimizedBorder: '1px solid #60a5fa'
 		},
 		tab: {
-			activeTabColor: '#fff',
-			activeTabBackgroundColor: '#7e57c2cc'
+			activeTabColor: '#dbeafe',
+			activeTabBackgroundColor: '#1e3a8a'
 		}
 	}
 };

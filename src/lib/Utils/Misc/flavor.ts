@@ -1,4 +1,4 @@
-import type { FormComponentsType } from '$lib/Utils/types';
+import type { FormComponentsType } from '#lib/Utils/types';
 
 export const flavor: 'community' | 'pro' | 'enterprise' = 'community';
 
@@ -30,5 +30,11 @@ export const DynamicImportMap: Partial<Record<FormComponentsType, Promise<any>>>
 	Picture: import(`../../Components/Picture.svelte`),
 	Canvas: import(`../../Components/Canvas.svelte`),
 	Divider: import(`../../Components/Divider.svelte`),
-	Stars: import(`../../Components/Stars.svelte`)
+	Stars: import(`../../Components/Stars.svelte`),
+
+	AutoComplete: import(`../../Components/AutoComplete.svelte`),
+	Matrix: import(`../../Components/Matrix.svelte`),
+	RichText: import(`../../Components/RichText.svelte`),
+	Signature: import(`../../Components/Signature.svelte`),
+	Table: import(`../../Components/Table.svelte`)
 };

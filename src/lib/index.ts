@@ -1,23 +1,60 @@
-// Re-export your entry components here
-import FormBuilder from '$lib/FormBuilder.svelte';
-import { DefinitionManager } from '$lib/lib/DefinitionManager';
-import { convertDataAttributes } from '$lib/Utils/Utils';
-import ComponentLabel from '$lib/Utils/ComponentUtilities/ComponentLabel.svelte';
-import GroupSlot from '$lib/Utils/ComponentUtilities/GroupSlot.svelte';
-import type { ThemeMap } from '$lib/Utils/Misc/Theme';
-import type { FormComponents, FormComponentsType } from '$lib/Utils/types';
-import type { BuilderAPI } from '$lib/lib/API/BuilderAPI';
-import type { RenderAPI } from '$lib/lib/API/RenderAPI';
-
-export {
-	FormBuilder,
-	GroupSlot,
-	ComponentLabel,
-	DefinitionManager,
-	convertDataAttributes,
-	ThemeMap,
-	FormComponentsType,
-	FormComponents,
-	BuilderAPI,
-	RenderAPI
-};
+// Re-export your entry components here
+import FormBuilder from '#lib/FormBuilder.svelte';
+import { DefinitionManager } from '#lib/lib/DefinitionManager';
+import { convertDataAttributes } from '#lib/Utils/Utils';
+import ComponentLabel from '#lib/Utils/ComponentUtilities/ComponentLabel.svelte';
+import GroupSlot from '#lib/Utils/ComponentUtilities/GroupSlot.svelte';
+import { ThemeMap } from '#lib/Utils/Misc/Theme';
+import type { ThemeType } from '#lib/Utils/Misc/Theme';
+import {
+	FormComponents,
+	type ComponentOptions,
+	type Condition,
+	type CustomDataAttribute,
+	type FormComponentsType,
+	type FormDefinition,
+	type HTMLAttributesKeys,
+	type StyleConfig,
+	type views,
+	type ChoiceElement,
+	type onAddChoiceParams,
+	type BuilderOptions,
+	type Field,
+	type FormTab,
+	type ValidationResult
+} from '#lib/Utils/types';
+import { BuilderAPI } from '#lib/lib/API/BuilderAPI';
+import { RenderAPI } from '#lib/lib/API/RenderAPI';
+import { toast, Toaster } from '#lib/toast';
+
+export {
+	FormBuilder,
+	GroupSlot,
+	ComponentLabel,
+	DefinitionManager,
+	convertDataAttributes,
+	ThemeMap,
+	FormComponents,
+	BuilderAPI,
+	RenderAPI,
+	toast,
+	Toaster
+};
+
+// Re-export TypeScript types that consumers would want.
+// For some reason you cannot use the same name, so append an _ afterward.
+export type FormComponentsType_ = FormComponentsType;
+export type BuilderOptions_ = BuilderOptions;
+export type ChoiceElement_ = ChoiceElement;
+export type Field_ = Field;
+export type FormDefinition_ = FormDefinition;
+export type FormTab_ = FormTab;
+export type views_ = views;
+export type onAddChoiceParams_ = onAddChoiceParams;
+export type ComponentOptions_ = ComponentOptions;
+export type Condition_ = Condition;
+export type CustomDataAttribute_ = CustomDataAttribute;
+export type HTMLAttributesKeys_ = HTMLAttributesKeys;
+export type StyleConfig_ = StyleConfig;
+export type ThemeType_ = ThemeType;
+export type ValidationResult_ = ValidationResult;

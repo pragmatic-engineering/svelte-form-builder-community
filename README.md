@@ -1,30 +1,45 @@
 # Svelte Form Builder
 
-Svelte Form Builder is a No-Code/Low-Code Drag and Drop Form Builder Library built for Svelte JS.
+Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library for Svelte 5. It includes 28 standard components, 5 advanced components, Condition Management, and a fully typed TypeScript API. It is open source under the [GPL-3.0 license](https://svelte-form-builder-docs.vercel.app/en/license/gpl3).
 
-## Features
+## Key capabilities
 
-- Create, Edit, Preview Forms
-- Export/Import Form Definitions
-- Custom Validations
-- Custom Attributes
-- Themes & Custom Styling
-- Responsive Forms
-- Super easy to extend and plugin your own components
+- Create, edit, and preview forms directly in the browser.
+- Arrange fields and tabs with drag-and-drop, with touch-friendly controls for mobile.
+- Import and export form definitions as JSON.
+- Define validation rules, custom attributes, themes, and custom styling.
+- Extend the builder with custom components and validation or serialization hooks.
+- Build responsive forms for desktop and mobile.
+- Use TypeScript type definitions with Svelte 5.
+- Add advanced inputs with AutoComplete, Matrix, Rich Text, Signature Pad, and Table components.
+- Build dynamic forms and workflows with Conditions based on reusable Terms and Actions.
 
-## Solutions to fit any need
+## Installation
 
-- Electronic Healthcare
-- Field Operations
-- Payments
-- Quizzes
-- Registrations
-- Surveys
-- Workflow
+Requires Svelte 5 or newer. Node.js 22.23.4 or newer is required for local development and builds.
+
+```sh
+npm install @pragmatic-engineering/svelte-form-builder-community
+```
+
+```svelte
+<script lang="ts">
+  import { FormBuilder } from "@pragmatic-engineering/svelte-form-builder-community";
+  import type { BuilderOptions } from "@pragmatic-engineering/svelte-form-builder-community";
+
+  let options: Partial<BuilderOptions> = {
+    formDefinition: []
+  };
+</script>
+
+<FormBuilder {options} />
+```
+
+The builder runs in the browser. In SvelteKit, render it on the client or load it after mount when the page cannot run browser-only code during server rendering.
 
 ## Components
 
-### 28 Community Components
+### 28 standard components
 
 - Audio
 - Button
@@ -55,26 +70,7 @@ Svelte Form Builder is a No-Code/Low-Code Drag and Drop Form Builder Library bui
 - Video
 - Week
 
-Community License: [GPL-3.0 license](../license/gpl3)
-
-## Sponsorship
-
-A <b>one-time</b> sponsorship will provide access to either the <b>Pro</b> or <b>Enterprise</b> tiers.
-
-[Become a sponsor to <b>Svelte Form Builder</b>](https://github.com/sponsors/pragmatic-engineering?frequency=one-time)
-
-Currently, Svelte Form Builder is a team of 1, funded by the GitHub sponsors community.
-
-🙏 If you use use this library, sponsorship would mean A WHOLE LOT to allow continued development into the project and community surrounding it 💗.
-
-GitHub Sponsorship will automatically provide access to the private repo & package.
-
-Additionally, the Pro & Enterprise tiers also come with a more flexible [Commercial EULA License](https://svelte-form-builder-docs.vercel.app/en/license/commercial)
-
-### 5 Premium Components (Pro)
-
-[The Individual](https://github.com/sponsors/pragmatic-engineering/sponsorships?&tier_id=221885&preview=false) or
-[The Team](https://github.com/sponsors/pragmatic-engineering/sponsorships?&tier_id=231078&preview=false)
+### 5 advanced components
 
 - AutoComplete
 - Matrix
@@ -82,50 +78,12 @@ Additionally, the Pro & Enterprise tiers also come with a more flexible [Commerc
 - Signature Pad
 - Table
 
-### Condition Management (Enterprise)
+### Condition Management
 
-[The Enterprise](https://github.com/sponsors/pragmatic-engineering/sponsorships?&tier_id=221891&preview=false)
+Condition Management is a module based on Terms and Actions. Terms define whether actions are evaluated. You can combine multiple Terms and choose whether ALL terms must match or ANY term must match.
 
-Robust condition management module based off of Terms & Actions
+## Documentation
 
-### Terms
-
-Terms define whether or not action(s) are evaluated. You may define multiple Terms together and pair it with one more field of how you want the terms to work together, either define ALL the terms must be fulfilled or ANY of the terms should be fulfilled.
-
-- Equals
-- NotEquals
-- Starts With
-- Not Starts With
-- Ends With
-- Not Ends With
-- Greater Than
-- Less Than
-- Before
-- After
-- Is Filled
-- Is Empty
-- Does Not Contain
-- Contains
-
-### Actions
-
-Once the Terms are met, then the actions kick in. This can then work in tandem with other Conditions to chain complex behaviors as needed.
-
-- Show
-- Hide
-- Require
-- UnRequire
-- Enable
-- Disable
-- ShowTab
-- HideTab
-- ActivateTab
-- SkipToField
-- ShowMessage
-- Clear
-- Copy
-- Calculation
-
-## Support
-
-Different customers have varying preferences and needs when it comes to support, so several options are made available, see [Support Options](https://svelte-form-builder-docs.vercel.app/en/intro/install#support)
+- [Documentation](https://svelte-form-builder-docs.vercel.app/en/intro/docs)
+- [Installation](https://svelte-form-builder-docs.vercel.app/en/intro/install)
+- [Conditions documentation](https://svelte-form-builder-docs.vercel.app/en/conditions/intro)

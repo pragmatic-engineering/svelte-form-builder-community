@@ -1,6 +1,6 @@
-import { DefinitionManager } from '$lib/lib/DefinitionManager';
-import { componentInstances } from '$lib/Utils/store';
-import type { Field, SerializeResult } from '$lib/Utils/types';
+import { DefinitionManager } from '#lib/lib/DefinitionManager';
+import { componentInstances } from '#lib/Utils/store';
+import type { Field, SerializeResult } from '#lib/Utils/types';
 import { get } from 'svelte/store';
 
 export class RenderManager {
@@ -35,6 +35,9 @@ export class RenderManager {
 						} else {
 							result.value = fieldInfo.field.htmlAttributes.value;
 						}
+
+						//Keep the value field in the output even when it is unset
+						result.value ??= '';
 
 						formData.push(result as SerializeResult);
 					}

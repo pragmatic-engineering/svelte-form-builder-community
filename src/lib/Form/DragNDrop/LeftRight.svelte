@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { opts } from '$lib/Utils/store';
+	import { opts } from '#lib/Utils/store';
 	import { get } from 'svelte/store';
 	import { scale } from 'svelte/transition';
 
@@ -40,15 +40,16 @@
 	}
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={dropzone}
-	in:scale|global={{ duration: 850 }}
+	in:scale|global={{ duration: 120 }}
 	draggable={false}
 	on:dragleave={(e) => dragLeave(e)}
 	on:dragenter={(e) => dragEnter(e)}
 	on:dragover={(e) => dragOver(e)}
 	on:drop
-/>
+></div>
 
 <style>
 	div {
@@ -56,5 +57,6 @@
 		flex: 1 0 0%;
 		min-width: 32px;
 		min-height: 32px;
+		box-sizing: border-box;
 	}
 </style>

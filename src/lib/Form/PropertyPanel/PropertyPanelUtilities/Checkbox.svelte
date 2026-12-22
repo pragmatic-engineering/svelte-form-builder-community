@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Icon from '$lib/Utils/MiscComponents/Icon.svelte';
-	import { opts } from '$lib/Utils/store';
+	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
+	import { opts } from '#lib/Utils/store';
 
 	export let id: string;
 	export let value: any;
@@ -8,10 +8,11 @@
 	export let fontSize = '18px';
 	export let marginTop = '';
 	export let marginLeft = '';
+	export let onChange: ((value: boolean) => void) | undefined = undefined;
 </script>
 
 <div class="pretty p-svg" style:margin-top={marginTop} style:margin-left={marginLeft}>
-	<input type="checkbox" {id} bind:checked={value} />
+	<input type="checkbox" {id} bind:checked={value} on:change={() => onChange?.(Boolean(value))} />
 	<div
 		class="state p-primary"
 		class:p-primary={$opts.styling?.root?.checkboxColor == 'primary'}

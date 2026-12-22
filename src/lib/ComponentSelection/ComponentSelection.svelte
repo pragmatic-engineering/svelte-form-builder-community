@@ -1,30 +1,33 @@
 <script lang="ts">
-	import { DefinitionManager } from '$lib/lib/DefinitionManager';
+	import { DefinitionManager } from '#lib/lib/DefinitionManager';
 	import {
 		componentSelectionStyle,
 		componentSelectionPoppedOut,
 		opts,
-		setComponentSelectionCategory
-	} from '$lib/Utils/store';
+		setComponentSelectionCategory,
+		selectedField,
+		mobilePanel
+	} from '#lib/Utils/store';
 	import {
 		FormComponents,
-		ProComponents,
 		type ComponentOptions,
 		type Field,
 		type FormComponentsType
-	} from '$lib/Utils/types';
+	} from '#lib/Utils/types';
 	import { afterUpdate, onMount } from 'svelte';
-	import { DragNDrop } from '$lib/Form/DragNDrop/DragNDrop';
-	import { TabManager } from '$lib/Tabs/TabManager';
-	import { dragElement } from '$lib/ComponentSelection/DragNDropComponentSelection';
-	import Icon from '$lib/Utils/MiscComponents/Icon.svelte';
-	import { QuickMenuUtils } from '$lib/Form/QuickMenu/QuickMenuUtils';
+	import { DragNDrop } from '#lib/Form/DragNDrop/DragNDrop';
+	import { TabManager } from '#lib/Tabs/TabManager';
+	import { dragElement } from '#lib/ComponentSelection/DragNDropComponentSelection';
+	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
+	import { QuickMenuUtils } from '#lib/Form/QuickMenu/QuickMenuUtils';
 
-	import { GetComponentSelectionMetaData } from '$lib/lib/DefaultAttributeMap';
-	import { blur, fade, fly, scale, slide } from 'svelte/transition';
-	import DropdownMenu from '$lib/Utils/MiscComponents/DropdownMenu.svelte';
-	import { flavor } from '$lib/Utils/Misc/flavor';
-	import { scrollTo } from '$lib/Utils/Utils';
+	import { GetComponentSelectionMetaData } from '#lib/lib/DefaultAttributeMap';
+	import { get } from 'svelte/store';
+	import DropdownMenu from '#lib/Utils/MiscComponents/DropdownMenu.svelte';
+	import { scrollTo } from '#lib/Utils/Utils';
+	import { toast } from '#lib/toast';
+
+	export let sheet = false;
 
 	let main: HTMLDivElement = {} as HTMLDivElement;
 	let dragHandle: HTMLDivElement = {} as HTMLDivElement;
@@ -32,24 +35,68 @@
 	const storage_starredComponents: string = 'starredComponents';
 	const storage_componentSelectionMinimized = 'componentSelectionMinimized';
 
-	let isMinimized = JSON.parse(localStorage.getItem(storage_componentSelectionMinimized) as string);
+	function readStorage(key: string): string | null {
+		if (typeof localStorage === 'undefined') {
+			return null;
+		}
+		return localStorage.getItem(key);
+	}
+
+	function writeStorage(key: string, value: string) {
+		if (typeof localStorage === 'undefined') {
+			return;
+		}
+		localStorage.setItem(key, value);
+	}
+
+	let isMinimized = !sheet && readStorage(storage_componentSelectionMinimized) === 'true';
 
 	async function insertComponent(componentOptions: ComponentOptions) {
+		const activeTab = TabManager.getActiveTabDefinition();
+		const tabID = activeTab?.tab?.id;
+		if (!tabID) {
+			return;
+		}
+
+		let addedField: Field | undefined;
+
 		if (componentOptions.fieldGroup) {
-			const fields = await DefinitionManager.addFieldGroupToTab(
-				TabManager.getActiveTabDefinition().tab?.id as string,
-				componentOptions.fieldGroup
-			);
-			scrollTo(fields[0]);
+			const fields = await DefinitionManager.addFieldGroupToTab(tabID, componentOptions.fieldGroup);
+			addedField = fields[0];
 		} else {
-			const field = await DefinitionManager.addFieldToTab(
-				TabManager.getActiveTabDefinition().tab?.id as string,
-				{ componentName: componentOptions.componentName } as Field
-			);
-			if ($opts.editOnAdd) {
-				QuickMenuUtils.editField(field);
+			let rowIndex: number | undefined;
+			let fieldIndex: number | undefined;
+			const selected = get(selectedField);
+			if (selected?.htmlAttributes?.id) {
+				const selectedInfo = DefinitionManager.getFieldInfo({ id: selected.htmlAttributes.id });
+				if (selectedInfo?.tab?.id === tabID) {
+					const position = DefinitionManager.getFieldPosition(tabID, selected);
+					if (position) {
+						rowIndex = position.row;
+						fieldIndex = position.field + 1;
+					}
+				}
 			}
-			scrollTo(field);
+
+			addedField = await DefinitionManager.addFieldToTab(
+				tabID,
+				{ componentName: componentOptions.componentName } as Field,
+				rowIndex,
+				fieldIndex
+			);
+		}
+
+		if (addedField) {
+			selectedField.set(addedField);
+			if ($opts.editOnAdd) {
+				QuickMenuUtils.editField(addedField);
+			}
+			scrollTo(addedField);
+			toast.success(`${componentOptions.componentName} added`);
+		}
+
+		if (get(mobilePanel) === 'add') {
+			mobilePanel.set(null);
 		}
 	}
 
@@ -87,18 +134,20 @@
 
 	let allComponentList: ComponentOptions[] = [];
 	onMount(() => {
-		dragElement(main, dragHandle, $componentSelectionStyle);
+		if (!sheet) {
+			dragElement(main, dragHandle, $componentSelectionStyle);
 
-		if ($componentSelectionPoppedOut || $opts.componentSelectionOptions?.defaultPoppedOut) {
-			main.style.position = 'fixed';
-			main.style.top = $componentSelectionStyle.top;
-			setLeftBoundary();
+			if ($componentSelectionPoppedOut || $opts.componentSelectionOptions?.defaultPoppedOut) {
+				main.style.position = 'fixed';
+				main.style.top = $componentSelectionStyle.top;
+				setLeftBoundary();
 
-			if ($opts.componentSelectionOptions?.defaultPoppedOutStyle) {
-				Object.assign(main.style, $opts.componentSelectionOptions?.defaultPoppedOutStyle);
+				if ($opts.componentSelectionOptions?.defaultPoppedOutStyle) {
+					Object.assign(main.style, $opts.componentSelectionOptions?.defaultPoppedOutStyle);
+				}
+			} else {
+				restorePosition();
 			}
-		} else {
-			restorePosition();
 		}
 
 		//Get Component data (filter out disabled ones)
@@ -122,23 +171,20 @@
 		}
 
 		//Restore last used category
-		selectedComponentFilter = localStorage.getItem(storage_lastSelectedCategory) ?? 'all';
+		selectedComponentFilter = readStorage(storage_lastSelectedCategory) ?? 'all';
 		onFilterComponents();
 	});
 
 	function GetInitialComponentList() {
 		let components = FormComponents.filter((x) => !$opts.disableComponents?.includes(x));
 
-		//If using standard, make sure the sponsored components don't show up (there won't be a matching file to import)
-		//This will allow the component name to be used if user is implementing a custom component with the same name
-		if (flavor == 'community') {
-			components = components.filter((x) => !ProComponents.includes(x));
-		}
-
 		return components;
 	}
 
 	function restorePosition() {
+		if (sheet || !main?.getBoundingClientRect) {
+			return;
+		}
 		//Store initial pinned position
 		$componentSelectionStyle.top = main.getBoundingClientRect().top + 'px';
 		$componentSelectionStyle.left =
@@ -147,7 +193,11 @@
 	}
 
 	function getStarredComponents(): string[] {
-		return JSON.parse(localStorage.getItem(storage_starredComponents) as string) ?? [];
+		try {
+			return JSON.parse(readStorage(storage_starredComponents) ?? '[]') ?? [];
+		} catch {
+			return [];
+		}
 	}
 
 	function addStarredComonent() {
@@ -158,7 +208,7 @@
 		const current = getStarredComponents();
 		if (!current.includes(starredComponentName)) {
 			current.push(starredComponentName);
-			localStorage.setItem(storage_starredComponents, JSON.stringify(current));
+			writeStorage(storage_starredComponents, JSON.stringify(current));
 			onFilterComponents();
 			starredComponentName = '';
 			updateStarredList();
@@ -172,7 +222,7 @@
 
 		const current = getStarredComponents();
 		if (current.includes(starredComponentName)) {
-			localStorage.setItem(
+			writeStorage(
 				storage_starredComponents,
 				JSON.stringify(current.filter((x) => x != starredComponentName))
 			);
@@ -187,12 +237,15 @@
 	}
 
 	function setLeftBoundary() {
+		if (sheet || !main?.getBoundingClientRect) {
+			return;
+		}
 		main.style.left = window.innerWidth - parseInt(getComputedStyle(main).width, 10) - 40 + 'px';
 	}
 
 	let filteredComponents = allComponentList;
 
-	let selectedComponentFilter: string;
+	let selectedComponentFilter: string = 'all';
 	function onFilterComponents() {
 		if (selectedComponentFilter == 'all') {
 			filteredComponents = allComponentList;
@@ -210,7 +263,7 @@
 			sortFilteredComponents();
 		}
 
-		localStorage.setItem(storage_lastSelectedCategory, selectedComponentFilter);
+		writeStorage(storage_lastSelectedCategory, selectedComponentFilter);
 	}
 
 	function sortFilteredComponents() {
@@ -225,8 +278,8 @@
 		});
 	}
 
-	let toggleKeywordSearch: boolean;
-	let keywordSearchTerm: string;
+	let toggleKeywordSearch = true;
+	let keywordSearchTerm: string = '';
 	function onKeywordSearch() {
 		if (!keywordSearchTerm) {
 			onFilterComponents();
@@ -250,15 +303,24 @@
 
 	//Enforce the component selection can't go beyone the right end of the window
 	function checkBoundary() {
-		if (Object.keys(main).length > 0) {
-			if (main.getBoundingClientRect().x + main.getBoundingClientRect().width > window.innerWidth) {
-				setLeftBoundary();
-			}
+		if (sheet || !main?.getBoundingClientRect) {
+			return;
+		}
+		const rect = main.getBoundingClientRect();
+		if (rect.x + rect.width > window.innerWidth) {
+			setLeftBoundary();
 		}
 	}
 	afterUpdate(() => {
 		checkBoundary();
 	});
+
+	function setMinimized(value: boolean) {
+		isMinimized = value;
+		writeStorage(storage_componentSelectionMinimized, JSON.stringify(value));
+		menuOpen = false;
+		checkBoundary();
+	}
 
 	//Programatically set category
 	$: {
@@ -270,7 +332,7 @@
 </script>
 
 <div
-	class="main"
+	class={sheet ? 'main sheet' : 'main'}
 	bind:this={main}
 	style:border={isMinimized
 		? $opts.styling?.componentSelection?.minimizedBorder
@@ -284,13 +346,14 @@
 			<select
 				bind:value={selectedComponentFilter}
 				on:change={onFilterComponents}
+				aria-label="Field categories"
 				title="Categories"
 				style="width:100%"
 				style:display={isMinimized ? 'none' : 'block'}
 			>
-				<option value="Common"> 🏚️ Common</option>
-				<option value="starred">⭐ Starred</option>
-				<option selected value="all">📖 All </option>
+				<option value="Common">Common</option>
+				<option value="starred">Starred</option>
+				<option value="all">All fields</option>
 
 				{#each componentCategories.sort() as category}
 					{#if !specialCategories.includes(category)}
@@ -302,103 +365,60 @@
 
 		<div class="menuContainer">
 			{#if isMinimized}
-				<div title="Maximize">
-					<Icon
-						type="Maximize"
-						size={menuItemSize}
-						enableAlternate={true}
-						alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-						on:click={(e) => {
-							isMinimized = false;
-							localStorage.setItem(
-								storage_componentSelectionMinimized,
-								JSON.stringify(isMinimized)
-							);
-							checkBoundary();
-						}}
-					/>
-				</div>
+				<button
+					type="button"
+					class="icon-button"
+					title="Expand palette"
+					aria-label="Expand palette"
+					on:click={() => setMinimized(false)}
+				>
+					<Icon type="Maximize" size={menuItemSize} />
+				</button>
 			{:else}
 				<DropdownMenu bind:menuOpen showRight={$componentSelectionPoppedOut ? '' : '0px'}>
 					<div class="menuItems">
-						{#if !$componentSelectionPoppedOut}
-							<div title="Popout">
-								<Icon
-									type="Popout"
-									size={menuItemSize}
-									enableAlternate={true}
-									alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-									on:click={(e) => {
-										$componentSelectionPoppedOut = !$componentSelectionPoppedOut;
-									}}
-								/>
-							</div>
-						{:else}
-							<div title="Pin">
-								<Icon
-									type="Popin"
-									size={menuItemSize}
-									enableAlternate={true}
-									alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-									on:click={(e) => {
-										$componentSelectionPoppedOut = !$componentSelectionPoppedOut;
-									}}
-								/>
-							</div>
-						{/if}
+						<button
+							type="button"
+							class="icon-button"
+							title={$componentSelectionPoppedOut ? 'Pin palette' : 'Pop out palette'}
+							aria-label={$componentSelectionPoppedOut ? 'Pin palette' : 'Pop out palette'}
+							on:click={() => ($componentSelectionPoppedOut = !$componentSelectionPoppedOut)}
+						>
+							<Icon type={$componentSelectionPoppedOut ? 'Popin' : 'Popout'} size={menuItemSize} />
+						</button>
 
-						<div title="Minimize">
-							<Icon
-								type="Minimize"
-								size={menuItemSize}
-								enableAlternate={true}
-								alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-								on:click={(e) => {
-									$componentSelectionPoppedOut = true;
-									isMinimized = true;
-									localStorage.setItem(
-										storage_componentSelectionMinimized,
-										JSON.stringify(isMinimized)
-									);
-									menuOpen = false;
-								}}
-							/>
-						</div>
+						<button
+							type="button"
+							class="icon-button"
+							title="Minimize palette"
+							aria-label="Minimize palette"
+							on:click={() => {
+								$componentSelectionPoppedOut = true;
+								setMinimized(true);
+							}}
+						>
+							<Icon type="Minimize" size={menuItemSize} />
+						</button>
 
-						{#if !isShrunk}
-							<div title="Shrink">
-								<Icon
-									type="ArrowLeft"
-									size={menuItemSize}
-									enableAlternate={true}
-									alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-									on:click={(e) => {
-										isShrunk = true;
-										menuOpen = false;
-									}}
-								/>
-							</div>
-						{:else}
-							<div title="Unshrink">
-								<Icon
-									type="ArrowRight"
-									size={menuItemSize}
-									enableAlternate={true}
-									alternateFill={$opts.styling?.componentSelection?.utilityMenuHoverColor}
-									on:click={(e) => {
-										isShrunk = false;
-										menuOpen = false;
-									}}
-								/>
-							</div>
-						{/if}
+						<button
+							type="button"
+							class="icon-button"
+							title={isShrunk ? 'Expand palette' : 'Collapse palette'}
+							aria-label={isShrunk ? 'Expand palette' : 'Collapse palette'}
+							on:click={() => {
+								isShrunk = !isShrunk;
+								menuOpen = false;
+							}}
+						>
+							<Icon type={isShrunk ? 'ArrowRight' : 'ArrowLeft'} size={menuItemSize} />
+						</button>
 					</div>
 				</DropdownMenu>
 			{/if}
 		</div>
 
-		{#if $componentSelectionPoppedOut}
-			<div class="drag-handle" bind:this={dragHandle}>
+		{#if $componentSelectionPoppedOut && !sheet}
+			<div class="drag-handle" bind:this={dragHandle} title="Drag palette" aria-hidden="true">
 				<Icon type="VerticalGrip" size="20" />
 			</div>
 		{/if}
@@ -413,8 +433,9 @@
 						on:input={onKeywordSearch}
 						class="keywordsearch"
 						type="search"
+						aria-label="Filter fields by name or keyword"
 						title="Filter by Name or Keyword"
-						placeholder="Filter ..."
+						placeholder="Search fields..."
 					/>
 				{/if}
 			</div>
@@ -426,9 +447,9 @@
 					bind:value={starredComponentName}
 					on:change={addStarredComonent}
 					title="Star Components"
-					style:width={`${parseInt($componentSelectionStyle.width) / 2}px`}
+					aria-label="Add a starred field"
 				>
-					<option value="">★</option>
+					<option value="">Star a field…</option>
 
 					{#each nonStarredComponents as item}
 						<option value={item}>
@@ -441,9 +462,9 @@
 					bind:value={starredComponentName}
 					on:change={removeStarredComonent}
 					title="UnStar Components"
-					style:width={`${parseInt($componentSelectionStyle.width) / 2}px`}
+					aria-label="Remove a starred field"
 				>
-					<option value="">☆</option>
+					<option value="">Unstar a field…</option>
 
 					{#each starredComponentNames as item}
 						<option value={item}>
@@ -454,38 +475,36 @@
 			</div>
 		{/if}
 
-		<div>
-			<div class="component-spacer" />
-
+		<div class="component-list">
 			{#each filteredComponents as item}
 				{#if item}
-					<div
-						in:slide|global={{ duration: 400 }}
-						out:slide={{ duration: 400 }}
+					<button
+						type="button"
 						class="component-selection"
 						on:dragstart={(e) => DragNDrop.onComponentSelectionDragStart(e, item.componentName)}
 						on:dragend={(e) => DragNDrop.onComponentSelectionDragEnd(e, item.componentName)}
-						draggable={!$opts.disableDragNDropComponentSelection}
+						draggable={!sheet && !$opts.disableDragNDropComponentSelection}
 						on:click={() => insertComponent(item)}
 						title={item.componentName}
+						aria-label={`Add ${item.componentName} field`}
 					>
-						<span title={item.componentName}>
-							{#if !$opts.disableDragNDropComponentSelection}
+						<span class="drag-grip" aria-hidden="true">
+							{#if !$opts.disableDragNDropComponentSelection && !sheet}
 								<Icon type="VerticalGrip" />
-							{:else}
-								<Icon type="Empty" size="1px" />
 							{/if}
 						</span>
 
 						{@html item.icon ?? ''}
 
 						{#if !isShrunk}
-							{item.componentName}
+							<span class="component-name">{item.componentName}</span>
 						{/if}
-					</div>
-					<div class="component-spacer" />
+					</button>
 				{/if}
 			{/each}
+			{#if filteredComponents.filter(Boolean).length === 0}
+				<p class="empty-list">No fields match this search.</p>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -496,49 +515,169 @@
 		top: 0px;
 		display: flex;
 		flex-direction: column;
-		border: 1px solid black;
+		border: 1px solid #d7dde5;
 		z-index: 9;
 		background-color: white;
-		overflow-y: scroll;
-		border-radius: 4px;
+		overflow-y: auto;
+		border-radius: 10px;
+		color: #1f2937;
+		font-size: 14px;
+	}
+
+	.main.sheet {
+		position: static;
+		z-index: auto;
+		border: 0 !important;
+		border-radius: 0;
+		overflow: visible;
+		max-height: none !important;
+		background: transparent !important;
+	}
+
+	.main.sheet .menuContainer,
+	.main.sheet .drag-handle,
+	.main.sheet .drag-grip {
+		display: none;
 	}
 
 	.drag-handle {
-		cursor: move;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		cursor: grab;
+		color: #64748b;
 	}
 
 	.header-controls {
 		display: flex;
-		gap: 7px;
-		/* margin: 1px; */
+		align-items: center;
+		gap: 6px;
+		padding: 6px;
 	}
 
 	.starred-controls {
 		display: flex;
+		gap: 6px;
+		padding: 0 6px 6px;
+	}
+
+	.starred-controls select {
+		flex: 1;
+		min-width: 0;
+	}
+
+	select,
+	.keywordsearch {
+		box-sizing: border-box;
+		min-height: 36px;
+		width: 100%;
+		padding: 7px 9px;
+		border: 1px solid #cbd5e1;
+		border-radius: 7px;
+		background: #ffffff;
+		color: #1f2937;
+		font: inherit;
+	}
+
+	select:focus-visible,
+	.keywordsearch:focus-visible,
+	.icon-button:focus-visible,
+	.component-selection:focus-visible {
+		outline: 2px solid #2563eb;
+		outline-offset: 1px;
+	}
+
+	.icon-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: #475569;
+		cursor: pointer;
+	}
+
+	.icon-button:hover {
+		background: #f1f5f9;
+	}
+
+	.component-list {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 0 4px 8px;
 	}
 
 	.component-selection {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		min-height: 40px;
+		padding: 7px 8px;
+		border: 0;
+		border-radius: 7px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
 		cursor: pointer;
-		padding-top: 7px;
-		padding-bottom: 7px;
-		padding-left: 3px;
 	}
 
 	.component-selection:hover {
-		background-color: var(--svelte-fb-component-selection-hover-background-color);
+		background-color: var(--svelte-fb-component-selection-hover-background-color, #eff6ff);
 	}
 
-	.component-spacer {
-		border-bottom: 1px solid #c6cdce;
+	.drag-grip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 14px;
+		color: #94a3b8;
+		flex: 0 0 auto;
+	}
+
+	.component-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.empty-list {
+		margin: 8px 6px 16px;
+		color: #64748b;
+		font-size: 13px;
 	}
 
 	.menuContainer {
 		margin-top: 1px;
 		margin-right: 4px;
 	}
+
 	.menuItems {
 		display: flex;
 		flex-direction: column;
-		gap: 7px;
+		gap: 4px;
+	}
+
+	@media (max-width: 900px) {
+		.component-selection {
+			min-height: 44px;
+		}
+
+		select,
+		.keywordsearch {
+			min-height: 44px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			scroll-behavior: auto;
+		}
 	}
 </style>

@@ -4,55 +4,50 @@ on:
   push:
     tags:
       - '*'
-#   release:
-#     types: [created]
 
 jobs:
-  publish-gpr:
+  publish-package:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Required due to the way Git works, without it this action won't be able to find any or the correct tags
-      - name: 'Get Previous tag'
-        id: previoustag
-        uses: oprypin/find-latest-tag@v1
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
         with:
-          repository: pragmatic-engineering/svelte-form-builder-community
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '16'
+          node-version: 22
+          cache: npm
           registry-url: 'https://npm.pkg.github.com'
           scope: '@pragmatic-engineering'
-      - run: |
-          npm i
-          npm run build
-          cd package
-          npm version ${{ steps.previoustag.outputs.tag }}
-          npm publish
+      - name: Install dependencies
+        run: npm ci
+      - name: Type and Svelte check
+        run: npm run check
+      - name: Run unit and component tests
+        run: npm test
+      - name: Build package
+        run: npm run build
+      - name: Verify package output
+        run: |
+          test -f dist/src/index.js
+          test -f dist/types/index.d.ts
+      - name: Set package version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+      - name: Publish to GitHub Packages
+        run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: 22
           registry-url: 'https://registry.npmjs.org'
           scope: '@pragmatic-engineering'
-      - run: |
-          npm i
-          npm run build
-          cd package
-          npm version ${{ steps.previoustag.outputs.tag }}
-          npm publish --access public
+      - name: Publish to npm
+        run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
-      - name: Community Publish Dispatch
-        uses: peter-evans/repository-dispatch@v2
-        with:
-          token: ${{ secrets.AUTOMERGE }}
-          repository: pragmatic-engineering/svelte-form-builder-pro
-          event-type: community-publish
-          client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "msg": "svelte-form-builder-community ${{steps.previoustag.outputs.tag}}"}'
+

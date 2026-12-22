@@ -2,16 +2,17 @@
 	import { fly, fade } from 'svelte/transition';
 	import { nanoid } from 'nanoid';
 
-	import Header, { type HeaderLinks } from '$lib/Views/Header.svelte';
-	import { opts, tabPropertiesOpen } from '$lib/Utils/store';
-	import type { FormTab } from '$lib/Utils/types';
-	import Icon from '$lib/Utils/MiscComponents/Icon.svelte';
-	import TextSlot from '$lib/Form/PropertyPanel/PropertyPanelUtilities/TextSlot.svelte';
-	import Label from '$lib/Form/PropertyPanel/PropertyPanelUtilities/Label.svelte';
-	import PropertyPanelDataAttributes from '$lib/Form/PropertyPanel/PropertyPanelDataAttributes.svelte';
-	import StyledSidePanel from '$lib/Utils/MiscComponents/StyledSidePanel.svelte';
+	import Header, { type HeaderLinks } from '#lib/Views/Header.svelte';
+	import { mainDefinition, opts, tabPropertiesOpen } from '#lib/Utils/store';
+	import type { FormTab } from '#lib/Utils/types';
+	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
+	import TextSlot from '#lib/Form/PropertyPanel/PropertyPanelUtilities/TextSlot.svelte';
+	import Label from '#lib/Form/PropertyPanel/PropertyPanelUtilities/Label.svelte';
+	import PropertyPanelDataAttributes from '#lib/Form/PropertyPanel/PropertyPanelDataAttributes.svelte';
+	import StyledSidePanel from '#lib/Utils/MiscComponents/StyledSidePanel.svelte';
 
 	export let tab: FormTab;
+	void tab;
 	let tabNames: string[] = [];
 	let propertyTabs: HeaderLinks[] = [];
 
@@ -36,6 +37,10 @@
 	const guid = nanoid(8);
 
 	let selectedLink = 'General';
+
+	function notifyDefinitionChanged() {
+		mainDefinition.update((definitions) => [...definitions]);
+	}
 </script>
 
 <StyledSidePanel>
@@ -45,14 +50,24 @@
 			style:background={$opts.styling?.propertyPanel?.propertyPanelHeaderBackground}
 		>
 			<span>Tab Properties</span>
-			<span on:click={() => ($tabPropertiesOpen = false)}>
+			<button
+				type="button"
+				class="property-close-button"
+				aria-label="Close tab properties"
+				title="Close tab properties"
+				on:click={() => ($tabPropertiesOpen = false)}
+			>
 				<Icon type="Close" />
-			</span>
+			</button>
 		</div>
 
 		<Header bind:selectedValue={selectedLink} gap="18px" fontSize="13px" links={propertyTabs} />
 
-		<div class="properties background">
+		<div
+			class="properties background"
+			on:input={notifyDefinitionChanged}
+			on:change={notifyDefinitionChanged}
+		>
 			{#if selectedLink == 'General'}
 				<div class="generalProperties">
 					<TextSlot>

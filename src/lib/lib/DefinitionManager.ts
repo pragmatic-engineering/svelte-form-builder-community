@@ -5,15 +5,18 @@ import {
 	importedComponents,
 	mainDefinition,
 	optionsProcessorStore,
-	opts
-} from '$lib/Utils/store';
+	opts,
+	selectedField,
+	showPropertyPanel
+} from '#lib/Utils/store';
 import { get } from 'svelte/store';
 import merge from 'lodash.merge';
-import { TabManager } from '$lib/Tabs/TabManager';
-import type { BuilderOptions, FieldInfo } from '$lib/Utils/types';
-import type { Field, FormDefinition, FormTab } from '$lib/Utils/types';
-import type { ComponentImport, FieldGroup, SvelteFBComponent } from '$lib/Utils/types';
-import type { HTMLAttributes } from '$lib/Utils/other-types/svelte-types';
+import cloneDeep from 'lodash.clonedeep';
+import { TabManager } from '#lib/Tabs/TabManager';
+import type { BuilderOptions, FieldInfo } from '#lib/Utils/types';
+import type { Field, FormDefinition, FormTab } from '#lib/Utils/types';
+import type { ComponentImport, FieldGroup, SvelteFBComponent } from '#lib/Utils/types';
+import type { HTMLAttributes } from '#lib/Utils/other-types/svelte-types';
 
 export class DefinitionManager {
 	static getFieldComponent(field: Field) {
@@ -62,9 +65,9 @@ export class DefinitionManager {
 		}
 
 		//Wipe out the field property before returning conditions
-		const tmpConditons = get(conditionManager).conditions;
+		const tmpConditons = cloneDeep(get(conditionManager)?.conditions ?? []);
 		for (const condition of tmpConditons) {
-			for (const term of condition.terms) {
+			for (const term of condition.terms ?? []) {
 				for (const key in term) {
 					if (Object.prototype.hasOwnProperty.call(term, key)) {
 						if (key == 'field') {
@@ -209,9 +212,20 @@ export class DefinitionManager {
 	}
 
 	static copyField(tabID: string, field: Field) {
-		const copiedField: Field = merge({} as Field, field);
+		const copiedField: Field = cloneDeep(field);
+		copiedField.htmlAttributes = copiedField.htmlAttributes ?? {};
 		copiedField.htmlAttributes.id = undefined;
 		copiedField.htmlAttributes.name = undefined;
+
+		const info = DefinitionManager.getFieldInfo({ id: field.htmlAttributes?.id });
+		if (info?.field && info.tab?.id === tabID) {
+			return DefinitionManager.addFieldToTab(
+				tabID,
+				copiedField,
+				info.row,
+				info.fieldIndex != undefined ? info.fieldIndex + 1 : undefined
+			);
+		}
 
 		return DefinitionManager.addFieldToTab(tabID, copiedField);
 	}
@@ -240,13 +254,16 @@ export class DefinitionManager {
 						} else {
 							//Add to new row specified at index
 							definition.rows.splice(rowIndex, 0, {
-								rowID: definition.rows.length + 1,
+								rowID: DefinitionManager.nextRowID(definition.rows),
 								fields: [field]
 							});
 						}
 					} else {
 						//Add to bottom
-						definition.rows.push({ rowID: definition.rows.length, fields: [field] });
+						definition.rows.push({
+							rowID: DefinitionManager.nextRowID(definition.rows),
+							fields: [field]
+						});
 					}
 				}
 			}
@@ -294,41 +311,206 @@ export class DefinitionManager {
 		}
 
 		const definitions = get(mainDefinition);
-		let rowDeletedIndex;
+		let rowDeletedIndex: number | undefined;
+		let found = false;
 
-		let removeRowIndex: number | undefined;
-		let removeDefinitionIndex: number | undefined;
+		for (const [definitionIndex, definition] of definitions.entries()) {
+			if (definition.tab?.id != tabID) {
+				continue;
+			}
 
-		for (const [index, definition] of definitions.entries()) {
-			if (definition.tab?.id == tabID) {
-				definition.rows.forEach((row, rowIndex) => {
-					//Find which row has the field
-					if (row.fields.filter((x) => x.htmlAttributes.id == field.htmlAttributes.id)) {
-						row.fields = row.fields.filter((x) => x.htmlAttributes.id != field.htmlAttributes.id);
+			for (let rowIndex = 0; rowIndex < definition.rows.length; rowIndex++) {
+				const row = definition.rows[rowIndex];
+				const fieldIndex = DefinitionManager.findFieldIndex(row.fields, field);
+				if (fieldIndex === -1) {
+					continue;
+				}
 
-						//If no fields left, mark the entire row for removal
-						if (row.fields.length == 0) {
-							removeRowIndex = rowIndex;
-							removeDefinitionIndex = index;
-						}
-					}
-				});
+				row.fields.splice(fieldIndex, 1);
+				found = true;
+				if (row.fields.length === 0) {
+					DefinitionManager.removeRow(definitionIndex, rowIndex, definitions);
+					rowDeletedIndex = rowIndex;
+				}
+				break;
+			}
+
+			if (found) {
+				break;
 			}
 		}
 
-		//Remove empty row if flagged
-		if (removeRowIndex != undefined) {
-			DefinitionManager.removeRow(removeDefinitionIndex, removeRowIndex, definitions);
-			rowDeletedIndex = removeRowIndex;
+		if (!found) {
+			return;
 		}
 
-		mainDefinition.update(() => definitions);
+		mainDefinition.update(() => [...definitions]);
+
+		if (get(selectedField)?.htmlAttributes?.id === field.htmlAttributes?.id) {
+			selectedField.set(null);
+			showPropertyPanel.set(false);
+		}
 
 		if (get(opts).builderAPIEvents?.onComponentDeleted) {
 			get(opts).builderAPIEvents?.onComponentDeleted?.call(this, field);
 		}
 
 		return rowDeletedIndex;
+	}
+
+	private static findFieldIndex(fields: Field[], field: Field): number {
+		const id = field.htmlAttributes?.id;
+		if (id) {
+			const byId = fields.findIndex((item) => item.htmlAttributes?.id === id);
+			if (byId !== -1) {
+				return byId;
+			}
+		}
+		return fields.indexOf(field);
+	}
+
+	private static nextRowID(rows: FormDefinition['rows']): number {
+		return rows.reduce((max, row) => Math.max(max, Number(row.rowID) || 0), 0) + 1;
+	}
+
+	public static getFieldPosition(tabID: string, field: Field) {
+		const definition = get(mainDefinition).find((item) => item.tab?.id === tabID);
+		if (!definition) {
+			return;
+		}
+		return DefinitionManager.findFieldPosition(definition, field);
+	}
+
+	private static findFieldPosition(definition: FormDefinition, field: Field) {
+		for (let row = 0; row < definition.rows.length; row++) {
+			const fieldIndex = DefinitionManager.findFieldIndex(definition.rows[row].fields, field);
+			if (fieldIndex !== -1) {
+				return { row, field: fieldIndex };
+			}
+		}
+		return undefined;
+	}
+
+	public static canMoveField(tabID: string, field: Field, direction: -1 | 1) {
+		const definition = get(mainDefinition).find((item) => item.tab?.id === tabID);
+		const position = definition ? DefinitionManager.findFieldPosition(definition, field) : undefined;
+		if (!definition || !position) {
+			return false;
+		}
+
+		if (direction === -1) {
+			return position.row > 0 || position.field > 0;
+		}
+
+		const row = definition.rows[position.row];
+		return position.field < row.fields.length - 1 || position.row < definition.rows.length - 1;
+	}
+
+	public static moveFieldByDirection(tabID: string, field: Field, direction: -1 | 1) {
+		let changed = false;
+		const definitions = get(mainDefinition);
+		const definition = definitions.find((item) => item.tab?.id === tabID);
+		if (!definition) {
+			return false;
+		}
+
+		const position = DefinitionManager.findFieldPosition(definition, field);
+		if (!position) {
+			return false;
+		}
+
+		const { row: rowIndex, field: fieldIndex } = position;
+		const row = definition.rows[rowIndex];
+		const targetFieldIndex = fieldIndex + direction;
+
+		if (targetFieldIndex >= 0 && targetFieldIndex < row.fields.length) {
+			const [moved] = row.fields.splice(fieldIndex, 1);
+			row.fields.splice(targetFieldIndex, 0, moved);
+			changed = true;
+		} else {
+			const targetRowIndex = rowIndex + direction;
+			if (targetRowIndex >= 0 && targetRowIndex < definition.rows.length) {
+				const targetRow = definition.rows[targetRowIndex];
+				const [moved] = row.fields.splice(fieldIndex, 1);
+				if (direction === -1) {
+					targetRow.fields.push(moved);
+				} else {
+					targetRow.fields.unshift(moved);
+				}
+				if (row.fields.length === 0) {
+					definition.rows.splice(rowIndex, 1);
+				}
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			mainDefinition.update(() =>
+				definitions.map((item) =>
+					item === definition ? DefinitionManager.snapshotDefinition(definition) : item
+				)
+			);
+		}
+		return changed;
+	}
+
+	public static moveFieldRelative(
+		tabID: string,
+		field: Field,
+		targetField: Field,
+		position: 'before' | 'after'
+	) {
+		if (
+			field === targetField ||
+			(field.htmlAttributes?.id &&
+				field.htmlAttributes.id === targetField.htmlAttributes?.id)
+		) {
+			return false;
+		}
+
+		const definitions = get(mainDefinition);
+		const definition = definitions.find((item) => item.tab?.id === tabID);
+		if (!definition) {
+			return false;
+		}
+
+		const sourcePosition = DefinitionManager.findFieldPosition(definition, field);
+		if (!sourcePosition) {
+			return false;
+		}
+		if (!DefinitionManager.findFieldPosition(definition, targetField)) {
+			return false;
+		}
+
+		const sourceRow = definition.rows[sourcePosition.row];
+		const [moved] = sourceRow.fields.splice(sourcePosition.field, 1);
+		if (sourceRow.fields.length === 0) {
+			definition.rows.splice(sourcePosition.row, 1);
+		}
+
+		const targetPosition = DefinitionManager.findFieldPosition(definition, targetField);
+		if (!targetPosition) {
+			return false;
+		}
+
+		const targetRow = definition.rows[targetPosition.row];
+		targetRow.fields.splice(position === 'before' ? targetPosition.field : targetPosition.field + 1, 0, moved);
+		mainDefinition.update(() =>
+			definitions.map((item) =>
+				item === definition ? DefinitionManager.snapshotDefinition(definition) : item
+			)
+		);
+		return true;
+	}
+
+	private static snapshotDefinition(definition: FormDefinition): FormDefinition {
+		return {
+			...definition,
+			rows: definition.rows.map((row) => ({
+				...row,
+				fields: [...row.fields]
+			}))
+		};
 	}
 
 	private static removeRow(
@@ -395,11 +577,14 @@ export class DefinitionManager {
 				tabDefinition.rows = [];
 			}
 
-			mainDefinition.update(() => definitions);
+			mainDefinition.update(() => [...definitions]);
 		} else {
 			mainDefinition.set([]);
 			TabManager.addTab();
 		}
+
+		selectedField.set(null);
+		showPropertyPanel.set(false);
 	}
 
 	public static visitAllFields(callback: (field: Field) => void) {

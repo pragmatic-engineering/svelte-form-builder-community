@@ -1,6 +1,7 @@
 <script lang="ts">
-	import FormBuilder from '$lib/FormBuilder.svelte';
-	import { DefinitionManager } from '$lib/lib/DefinitionManager';
+	import FormBuilder from '#lib/FormBuilder.svelte';
+	import { DefinitionManager } from '#lib/lib/DefinitionManager';
+	import('tabulator-tables/dist/css/tabulator.min.css');
 
 	import type {
 		BuilderOptions,
@@ -13,8 +14,8 @@
 		Field,
 		FormDefinition,
 		FormTab
-	} from '$lib/Utils/types';
-	import { capitalizeFirstLetter } from '$lib/Utils/Utils';
+	} from '#lib/Utils/types';
+	import { capitalizeFirstLetter } from '#lib/Utils/Utils';
 
 	let formJSON2: FormDefinition[] = [
 		{
@@ -385,22 +386,6 @@
 			validateForm: false,
 			resetForm: false
 		},
-		customBuildTools: [
-			{
-				buttonText: 'Surprise Me',
-				onClick: (params) => {
-					return `<marquee>✨ Alive and kicking! ✨</marquee>`;
-				}
-			}
-		],
-		customRenderTools: [
-			{
-				buttonText: 'Surprise Me',
-				onClick: (params) => {
-					return `<a target="_blank" style="margin-left:20px" href="https://www.google.com/search?q=marquee+html">🥚</a>`;
-				}
-			}
-		],
 		componentSelectionOptions: {
 			defaultPoppedOut: false,
 			defaultPoppedOutStyle: {}
@@ -456,14 +441,8 @@
 						name: 'custom9',
 						isButton: true,
 						tab: 'Special',
-						buttonHandler: async (e, dataAttribute) => {
-							const component = new CustomConfigurator({
-								target: document.getElementById('customConfigExampleArea') as HTMLElement,
-								props: {
-									dataAttribute: dataAttribute
-								}
-							});
-							component.$set({ self: component });
+						buttonHandler: async () => {
+							console.log('Custom configuration action');
 						}
 					}
 				]
@@ -513,22 +492,14 @@
 				name: 'custom9',
 				isButton: true,
 				tab: 'Special',
-				buttonHandler: async (e, dataAttribute) => {
-					const component = new CustomConfigurator({
-						target: document.getElementById('customConfigExampleArea') as HTMLElement,
-						props: {
-							dataAttribute: dataAttribute
-						}
-					});
-					component.$set({ self: component });
+				buttonHandler: async () => {
+					console.log('Custom configuration action');
 				}
 			}
 		],
-		confirmRemoveField: false,
+		confirmRemoveField: true,
 		confirmRemoveTab: true
 	};
 </script>
 
 <FormBuilder {options} />
-
-<div style="height:2000px" />
