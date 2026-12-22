@@ -4,7 +4,7 @@ export class EndsWith extends Term {
 	TermIsMet(): boolean {
 		return (
 			this.HasUserDataAndTargetValue() &&
-			(this.bundle.currentValue as string).endsWith(this.bundle.term.value as string)
+			String(this.bundle.currentValue).endsWith(String(this.GetTargetValue()))
 		);
 	}
 }

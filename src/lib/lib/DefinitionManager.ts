@@ -33,18 +33,17 @@ export class DefinitionManager {
 		DefinitionManager.visitAllFields((field) => {
 			const instance = this.getFieldInstance(field);
 
-			if (instance && instance.customFormDefinitionSerialization) {
-				customFieldMap.set(
-					field.htmlAttributes.id as string,
-					instance.customFormDefinitionSerialization()
-				);
-			}
+							if (instance && instance.customFormDefinitionSerialization && field.htmlAttributes?.id) {
+					const serializedField = instance.customFormDefinitionSerialization();
+					if (serializedField) {
+						customFieldMap.set(field.htmlAttributes.id as string, serializedField);
+					}
+				}
 		});
 
 		//If any fields had custom serialization needs then return definition using that replacing the field
-		if (customFieldMap.size) {
-			const definitionsJSON = JSON.stringify(get(mainDefinition));
-			const tmp: FormDefinition[] = JSON.parse(definitionsJSON);
+					if (customFieldMap.size) {
+				const tmp = cloneDeep(get(mainDefinition));
 
 			if (tmp) {
 				for (const definition of tmp) {
@@ -531,42 +530,40 @@ export class DefinitionManager {
 		return definition.rows.find((x) => x.rowID == rowID)?.fields;
 	}
 
-	public static getFieldInfo(
-		queryHtmlAttributes: HTMLAttributes<HTMLElement>
-	): FieldInfo | undefined {
-		const definitions = get(mainDefinition);
-		const result = {} as FieldInfo;
+			public static getFieldInfo(
+			queryHtmlAttributes: HTMLAttributes<HTMLElement>
+		): FieldInfo | undefined {
+			const definitions = get(mainDefinition);
+			const result = {} as FieldInfo;
+			const queryId = queryHtmlAttributes.id;
+			const queryName = queryHtmlAttributes.name;
 
-		for (const [_index, definition] of definitions.entries()) {
-			if (result.field) {
-				break;
+			if (queryId == null && queryName == null) {
+				return undefined;
 			}
 
-			definition.rows.forEach((row, rowIndex) => {
-				if (result.field) {
-					return;
-				}
+			for (const definition of definitions) {
+				for (let rowIndex = 0; rowIndex < definition.rows.length; rowIndex++) {
+					const row = definition.rows[rowIndex];
+					for (let fieldIndex = 0; fieldIndex < row.fields.length; fieldIndex++) {
+						const field = row.fields[fieldIndex];
+						const matchesId = queryId != null && field.htmlAttributes?.id === queryId;
+						const matchesName = queryName != null && field.htmlAttributes?.name === queryName;
 
-				row.fields.forEach((field, fieldIndex) => {
-					if (queryHtmlAttributes.id || queryHtmlAttributes.name) {
-						if (
-							field.htmlAttributes.id == queryHtmlAttributes.id ||
-							field.htmlAttributes.name == queryHtmlAttributes.name
-						) {
+						if (matchesId || matchesName) {
 							result.field = field;
 							result.row = rowIndex;
 							result.fieldIndex = fieldIndex;
 							result.tab = definition.tab as FormTab;
 							result.componentImport = this.getFieldComponent(result.field);
-							return;
+							return result;
 						}
 					}
-				});
-			});
-		}
+				}
+			}
 
-		return result;
-	}
+			return undefined;
+		}
 
 	//Clear all the data or for a single tab
 	public static clearData(tab?: FormTab) {
@@ -619,10 +616,10 @@ export class DefinitionManager {
 		}
 	}
 
-	public static getFieldInstance(field: Field): SvelteFBComponent {
-		const instances = get(componentInstances);
-		return instances[field.htmlAttributes.id as string];
-	}
+			public static getFieldInstance(field: Field): SvelteFBComponent {
+			const instances = get(componentInstances);
+			return instances[field?.htmlAttributes?.id as string];
+		}
 
 	public static getDefinitionByField(field: Field) {
 		const definitions = get(mainDefinition);

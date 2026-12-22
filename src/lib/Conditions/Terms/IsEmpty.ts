@@ -10,10 +10,6 @@ export class IsEmpty extends Term {
 			return component.isEmpty();
 		}
 
-		if (Array.isArray(this.bundle.currentValue) && this.bundle.currentValue.length == 0) {
-			return true;
-		}
-
-		return !this.bundle.currentValue;
+		return this.IsValueEmpty(this.bundle.currentValue);
 	}
 }

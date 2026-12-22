@@ -38,10 +38,11 @@
 	void componentOptions;
 	void tab;
 
+	const initialScore = Number(field.htmlAttributes.value);
 	let config: StarsConfig = {
 		starConfig: {},
 		range: {},
-		score: 0,
+		score: Number.isFinite(initialScore) ? initialScore : 0,
 		countStars: 5
 	};
 
@@ -97,20 +98,31 @@
 		return config.score;
 	}
 
+	export function isEmpty() {
+		return !isFilled();
+	}
+
+	export function isFilled() {
+		return Number(config.score) > 0;
+	}
+
 	export function validateUserInput(): ValidationResult {
 		field.htmlAttributes.value = customGetUserData();
 
-		if (field.htmlAttributes?.required && !field.htmlAttributes.value.numStars) {
+		if (field.htmlAttributes?.required && !field.htmlAttributes.value) {
 			return { field: field, errors: [getErrorMessage_Required({ field })] };
 		}
 	}
 
 	export function triggerConditionChange() {
+		field.htmlAttributes.value = config.score;
 		$conditionManager.EvaluateFieldValue && $conditionManager.EvaluateFieldValue(undefined, field);
 	}
 
 	export function customClear() {
 		config.score = 0;
+		field.htmlAttributes.value = 0;
+		$conditionManager.EvaluateFieldValue && $conditionManager.EvaluateFieldValue(undefined, field);
 	}
 </script>
 

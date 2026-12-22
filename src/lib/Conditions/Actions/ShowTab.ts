@@ -27,7 +27,7 @@ export class ShowTab extends Action {
 							objectName: field.htmlAttributes.name as string
 						};
 
-						new Show(bundle).Evaluate();
+						await new Show(bundle).Evaluate();
 					}
 				}
 			}

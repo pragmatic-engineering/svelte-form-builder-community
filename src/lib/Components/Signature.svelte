@@ -15,13 +15,21 @@
 	export let tab: FormTab;
 
 	export function validateUserInput(): ValidationResult {
-		if (field.htmlAttributes?.required && signaturePad.isEmpty()) {
+		if (field.htmlAttributes?.required && (!signaturePad || signaturePad.isEmpty())) {
 			return { field: field, errors: [getErrorMessage_Required({ field })] };
 		}
 	}
 
+	export function customGetUserData() {
+		return signaturePad && !signaturePad.isEmpty()
+			? signaturePad.toData()
+			: field.htmlAttributes.value;
+	}
+
 	export function customUserInputSerialization() {
-		return signaturePad.toData();
+		return signaturePad && !signaturePad.isEmpty()
+			? signaturePad.toData()
+			: (field.htmlAttributes.value ?? []);
 	}
 
 	let signaturePad: SignaturePad;
@@ -64,11 +72,11 @@
 	}
 
 	export function isFilled() {
-		return !signaturePad.isEmpty();
+		return signaturePad ? !signaturePad.isEmpty() : false;
 	}
 
 	export function customClear() {
-		signaturePad.clear();
+		signaturePad?.clear();
 		field.htmlAttributes.value = null;
 		$conditionManager.EvaluateFieldValue(undefined, field);
 	}

@@ -11,15 +11,21 @@ export abstract class Action {
 	abstract Undo(): void;
 
 	public triggerFieldChanged(preDeterminedComponent?: SvelteFBComponent) {
+		if (!this.bundle.field) {
+			return;
+		}
+
 		//Find component instance (if one not passed in)
 		const component =
 			preDeterminedComponent ?? DefinitionManager.getFieldInstance(this.bundle.field);
 
-		//Update Field data
-		component.$set({ field: this.bundle.field });
+		//Update Field data when the component is mounted
+		if (component && typeof component.$set === 'function') {
+			component.$set({ field: this.bundle.field });
+		}
 
 		//Force trigger change
-		get(conditionManager).EvaluateFieldValue(undefined, this.bundle.field);
+		get(conditionManager)?.EvaluateFieldValue?.(undefined, this.bundle.field);
 
 		// const blurEvent = new Event(eventName);
 

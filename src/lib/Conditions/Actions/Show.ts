@@ -4,6 +4,9 @@ import { Hide } from '#lib/Conditions/Actions/Hide';
 
 export class Show extends Action {
 	async Evaluate(): Promise<void> {
+		if (!this.bundle.field) {
+			return;
+		}
 		this.bundle.field.hidden = false;
 		this.triggerFieldChanged();
 

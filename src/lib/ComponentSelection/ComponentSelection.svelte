@@ -106,15 +106,17 @@
 
 	function appendCategories(categories: string[] | undefined) {
 		if (categories) {
+			const nextCategories = [...componentCategories];
 			categories.forEach((category) => {
 				if (
 					category &&
-					!componentCategories.includes(category) &&
+					!nextCategories.includes(category) &&
 					!$opts.disableCategories?.includes(category)
 				) {
-					componentCategories.push(category);
+					nextCategories.push(category);
 				}
 			});
+			componentCategories = nextCategories;
 		}
 	}
 
@@ -355,7 +357,7 @@
 				<option value="starred">Starred</option>
 				<option value="all">All fields</option>
 
-				{#each componentCategories.sort() as category}
+					{#each [...componentCategories].sort() as category}
 					{#if !specialCategories.includes(category)}
 						<option value={category}>{category}</option>
 					{/if}

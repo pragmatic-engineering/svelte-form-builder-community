@@ -12,7 +12,8 @@ import {
 	ConditionMatchOn,
 	type Field,
 	type Condition,
-	type ConditionAction
+	type ConditionAction,
+	type ConditionTerm
 } from '#lib/Utils/types';
 import { nanoid } from 'nanoid';
 import { get } from 'svelte/store';
@@ -39,8 +40,10 @@ export class ConditionManager {
 			//Fill in the corresponding Field object for field names whether it is on a Term or Action
 			for (const condition of conditions) {
 				for (const terms of condition.terms) {
-					if (terms.fieldName && !terms.field) {
-						terms.field = this.allFields.find((x) => x.htmlAttributes.name == terms.fieldName);
+					if (terms.fieldName) {
+						terms.field = get(allFields).find(
+							(x) => x.htmlAttributes?.name == terms.fieldName
+						);
 					}
 				}
 			}
@@ -78,16 +81,24 @@ export class ConditionManager {
 			return;
 		}
 
-		if (this.conditions) {
-			for (const condition of this.conditions) {
-				for (const term of condition.terms) {
-					//Set initial prevValue and do first evaluation
-					if (term.field) {
-						term.field.prevValue = term.field?.htmlAttributes.value;
-						await this.EvaluateConditions(term.field);
+		this.isInitialLoad = true;
+
+		try {
+			if (this.conditions) {
+				for (const condition of this.conditions) {
+					for (const term of condition.terms) {
+						const field = this.ResolveTermField(term);
+
+													//Set initial prevValue and do first evaluation
+							if (field) {
+								field.prevValue = this.SnapshotValue(field.htmlAttributes?.value);
+								await this.EvaluateConditions(field);
+							}
 					}
 				}
 			}
+		} finally {
+			this.isInitialLoad = false;
 		}
 	}
 
@@ -99,34 +110,74 @@ export class ConditionManager {
 		}
 	}
 
-	TermsAreMet(condition: Condition, field: Field) {
-		let termsMet = condition.matchOn == ConditionMatchOn.All ? true : false;
-		for (const term of condition.terms) {
-			const bundle: TermIsMetBundle = {
-				term: term,
-				field: field,
-				currentValue: field.htmlAttributes.value
-			};
-			const termMet = TermFactory.GetTerm(bundle).TermIsMet();
+	private ResolveTermField(term: ConditionTerm, fallbackField?: Field) {
+		const fields = get(allFields);
 
-			//If need to match ALL and a single term isn't met, return false
-			if (condition.matchOn == ConditionMatchOn.All && !termMet) {
-				termsMet = termMet && termMet;
-			}
-
-			//If need to match ANY term and found one good one, return true
-			if (condition.matchOn == ConditionMatchOn.Any && termMet) {
-				termsMet = termMet || termMet;
-				if (termMet) {
-					return true;
-				}
+		if (term.fieldName) {
+			const byName = fields.find((field) => field.htmlAttributes?.name == term.fieldName);
+			if (byName) {
+				return byName;
 			}
 		}
 
-		return termsMet;
+		if (term.field) {
+			const byId = fields.find(
+				(field) => field.htmlAttributes?.id == term.field?.htmlAttributes?.id
+			);
+			if (byId) {
+				return byId;
+			}
+		}
+
+		return term.field ?? fallbackField;
 	}
 
-	async EvaluateConditions(field: Field) {
+	TermsAreMet(condition: Condition, field?: Field, overrideValue: unknown = undefined) {
+		if (condition.matchOn == ConditionMatchOn.All) {
+			for (const term of condition.terms) {
+				if (!this.TermIsMet(term, field, overrideValue)) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		for (const term of condition.terms) {
+			if (this.TermIsMet(term, field, overrideValue)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private TermIsMet(term: ConditionTerm, triggerField?: Field, overrideValue: unknown = undefined) {
+		const termField = this.ResolveTermField(term, triggerField);
+
+		if (!termField) {
+			return false;
+		}
+
+		const isTriggerField =
+			!!triggerField &&
+			termField.htmlAttributes?.id === triggerField.htmlAttributes?.id;
+		const currentValue =
+			isTriggerField && overrideValue !== undefined
+				? overrideValue
+				: termField.htmlAttributes?.value;
+
+		const bundle: TermIsMetBundle = {
+			term: term,
+			field: termField,
+			currentValue: currentValue as TermIsMetBundle['currentValue']
+		};
+		const termImplementation = TermFactory.GetTerm(bundle);
+
+		return termImplementation ? termImplementation.TermIsMet() : false;
+	}
+
+	async EvaluateConditions(field: Field, overrideValue: unknown = undefined) {
 		if (!get(rendering)) {
 			return;
 		}
@@ -136,32 +187,45 @@ export class ConditionManager {
 			return;
 		}
 
-		//console.log(field.htmlAttributes.id, associatedConditions);
-
 		const conditionToTermIsMet: { [id: string]: boolean } = {};
 
-		for (const condition of associatedConditions) {
-			const termsMet = this.TermsAreMet(condition, field);
+				for (const condition of associatedConditions) {
+			if (condition.disabled) {
+				const wasActivated =
+					condition.isActivated || condition.actions.some((action) => action.isActivated);
+				if (wasActivated) {
+					this.UndoActions(condition, false);
+				}
+				conditionToTermIsMet[condition.id] = false;
+				condition.isActivated = false;
+				for (const action of condition.actions) {
+					action.isActivated = false;
+				}
+				continue;
+			}
+
+			const termsMet = this.TermsAreMet(condition, field, overrideValue);
 			conditionToTermIsMet[condition.id] = termsMet;
-			// console.log(termsMet, condition);
-			// console.log(conditionToTermIsMet);
 			await this.EvaluateActions(condition, field, termsMet);
 		}
 
 		for (const condition of associatedConditions) {
-			//console.log('undoing', condition);
-
+			if (condition.disabled) {
+				continue;
+			}
 			this.UndoActions(condition, conditionToTermIsMet[condition.id]);
 		}
 	}
 
 	async EvaluateActions(condition: Condition, field: Field, termsMet: boolean) {
+		void field;
+		condition.isActivated = termsMet;
+
 		for (const action of condition.actions) {
 			if (this.SkipActionsOnInitialLoad(action)) {
 				continue;
 			}
 
-			condition.isActivated = termsMet;
 			action.isActivated = termsMet;
 			if (!termsMet) {
 				continue;
@@ -169,17 +233,20 @@ export class ConditionManager {
 
 			//console.log('activating', termsMet, condition);
 
-			if (action.objectNames) {
-				for (const objectName of action.objectNames) {
-					if (this.HasConflictWithHigherPriority(condition, objectName, action)) {
-						continue;
-					}
+							if (action.objectNames) {
+					for (const objectName of action.objectNames) {
+						if (this.HasConflictWithHigherPriority(condition, objectName, action)) {
+							continue;
+						}
 
-					const bundle: ActionEvaluationBundle = {
-						field: this.allFields.find((x) => x.htmlAttributes.name == objectName) as Field, //(Remember...this could be undefined for Tab actions)
-						objectName: objectName,
-						action: action
-					};
+						const bundle: ActionEvaluationBundle = {
+							field: get(allFields).find(
+								(x) => x.htmlAttributes?.name == objectName
+							) as Field, //(Remember...this could be undefined for Tab actions)
+							objectName: objectName,
+							action: action
+						};
+
 
 					await ActionFactory.GetAction(bundle)?.Evaluate();
 				}
@@ -194,16 +261,19 @@ export class ConditionManager {
 			}
 
 			if (action.objectNames) {
-				for (const objectName of action.objectNames) {
-					if (!termsMet) {
-						if (
-							!this.IdenticalActionActivated(action, this.fieldActionMap[objectName], objectName)
-						) {
-							const bundle: ActionEvaluationBundle = {
-								field: this.allFields.find((x) => x.htmlAttributes.name == objectName) as Field, //(Remember...this could be undefined for Tab actions)
-								objectName: objectName,
-								action: action
-							};
+									for (const objectName of action.objectNames) {
+						if (!termsMet) {
+							if (
+								!this.IdenticalActionActivated(action, this.fieldActionMap[objectName], objectName)
+							) {
+								const bundle: ActionEvaluationBundle = {
+									field: get(allFields).find(
+										(x) => x.htmlAttributes?.name == objectName
+									) as Field, //(Remember...this could be undefined for Tab actions)
+									objectName: objectName,
+									action: action
+								};
+
 
 							ActionFactory.GetAction(bundle)?.Undo();
 						}
@@ -265,9 +335,17 @@ export class ConditionManager {
 		inputAction: ConditionAction
 	) {
 		let conflictExists = false;
-		for (const condition of this.fieldActionMap[objectName]) {
+		for (const condition of this.fieldActionMap[objectName] ?? []) {
+			if (condition.id == inputCondition.id || condition.disabled) {
+				continue;
+			}
+
 			//Check higher priority conditions (lower number means higher priority)
 			if (condition.priority < inputCondition.priority) {
+				if (!this.TermsAreMet(condition, condition.terms[0]?.field)) {
+					continue;
+				}
+
 				for (const action of condition.actions) {
 					const actionHasConflict = this.ActionsHaveConflict(action, inputAction, objectName);
 					conflictExists = actionHasConflict || conflictExists;
@@ -303,20 +381,37 @@ export class ConditionManager {
 	}
 
 	async EvaluateFieldValue(e: Event | undefined, field: Field, customValue: unknown = undefined) {
-		const forcedEvaluate = field.componentName == 'Table';
-
-		//Compare the current value with previous to determine if need to further evaluate
-		const compareValue = customValue ?? field.htmlAttributes.value;
-		if (field.prevValue == compareValue && !forcedEvaluate) {
-			//console.log('Value did not change, skipping condition eval', field);
+		if (!field?.htmlAttributes) {
 			return;
 		}
 
-		field.prevValue = compareValue;
+		const forcedEvaluate = field.componentName == 'Table';
 
-		//console.log('EvaluateFieldValue', field);
+		//Compare the current value with previous to determine if need to further evaluate
+		const compareValue = customValue !== undefined ? customValue : field.htmlAttributes.value;
+		if (this.ValuesEqual(field.prevValue, compareValue) && !forcedEvaluate) {
+			return;
+		}
 
-		await this.EvaluateConditions(field);
+		field.prevValue = this.SnapshotValue(compareValue);
+
+		await this.EvaluateConditions(field, customValue);
+	}
+
+	private SnapshotValue(value: unknown) {
+		return Array.isArray(value) ? [...value] : value;
+	}
+
+	private ValuesEqual(left: unknown, right: unknown) {
+		if (left === right) {
+			return true;
+		}
+
+		if (Array.isArray(left) && Array.isArray(right)) {
+			return left.length === right.length && left.every((value, index) => value === right[index]);
+		}
+
+		return false;
 	}
 }
 

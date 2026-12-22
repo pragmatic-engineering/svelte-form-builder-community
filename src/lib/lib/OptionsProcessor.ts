@@ -9,6 +9,7 @@ import {
 import { get } from 'svelte/store';
 import { TabManager } from '#lib/Tabs/TabManager';
 import merge from 'lodash.merge';
+import cloneDeep from 'lodash.clonedeep';
 
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
 import {
@@ -83,9 +84,9 @@ export class OptionsProcessor {
 	}
 
 	private async InitialComponentLoad() {
-		for (const definition of this.opts.formDefinition) {
-			for (const row of definition.rows) {
-				for (const field of row.fields) {
+		for (const definition of this.opts.formDefinition ?? []) {
+			for (const row of definition.rows ?? []) {
+				for (const field of row.fields ?? []) {
 					await this.ImportComponent(field.componentName);
 				}
 			}
@@ -224,14 +225,22 @@ export class OptionsProcessor {
 	// }
 
 	private async ProcessFormDefinition() {
+		if (!Array.isArray(this.opts.formDefinition)) {
+			this.opts.formDefinition = [];
+		}
+
 		//Setup default tab if starting with empty definition
-		if (!this.opts.formDefinition?.length) {
+		if (!this.opts.formDefinition.length) {
 			const definition: FormDefinition = { rows: [] };
 			this.SetupDefaultTab(definition);
-			this.opts.formDefinition?.push(definition);
+			this.opts.formDefinition.push(definition);
 		}
 
 		for (const definitions of this.opts.formDefinition) {
+			if (!definitions.rows) {
+				definitions.rows = [];
+			}
+
 			if (!this.opts.enableTabs && !definitions.tab) {
 				this.SetupDefaultTab(definitions);
 			}
@@ -239,6 +248,9 @@ export class OptionsProcessor {
 			TabManager.MergeTabAttributes(definitions.tab);
 
 			definitions.rows.forEach((row) => {
+				if (!Array.isArray(row.fields)) {
+					row.fields = [];
+				}
 				row.fields.forEach((field) => {
 					DefinitionManager.processField(field);
 				});
@@ -250,15 +262,41 @@ export class OptionsProcessor {
 
 	public async ReLoadDefinition(definition: BuilderOptions) {
 		const currentOptions = get(opts);
-		currentOptions.formDefinition = definition.formDefinition;
-		currentOptions.conditions = definition.conditions;
+		const previousConditions = currentOptions.conditions;
+		const importedDefinition = Array.isArray(definition?.formDefinition)
+			? cloneDeep(definition.formDefinition)
+			: [];
+		const importedConditions = definition?.conditions
+			? cloneDeep(definition.conditions)
+			: undefined;
+
+		currentOptions.formDefinition = importedDefinition;
+		currentOptions.conditions = importedConditions;
 		// Keep the processor on the current store object; settings updates can replace it.
 		this.opts = currentOptions;
-		if (definition.conditions) {
+		if (importedConditions?.length || previousConditions?.length) {
 			reloadConditions.set(true);
 		}
 
+		// Load any components referenced by the imported definition before applying defaults.
+		for (const formDefinition of importedDefinition) {
+			for (const row of formDefinition.rows ?? []) {
+				for (const field of row.fields ?? []) {
+					await this.ImportComponent(field.componentName);
+				}
+			}
+		}
+
 		await this.ProcessFormDefinition();
+
+		const definitions = get(mainDefinition);
+		const hasActiveTab = definitions.some(
+			(item) => item.tab?.tabOrder == currentOptions.activeTabOrderValue
+		);
+		if (!hasActiveTab) {
+			const nextOrder = definitions.find((item) => item.tab)?.tab?.tabOrder ?? 1;
+			opts.update((current) => ({ ...current, activeTabOrderValue: nextOrder }));
+		}
 	}
 
 	private SetupDefaultTab(definition: FormDefinition) {

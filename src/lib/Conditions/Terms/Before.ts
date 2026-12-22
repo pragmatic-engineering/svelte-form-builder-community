@@ -2,14 +2,20 @@ import { Term } from '#lib/Conditions/Terms/Term';
 
 export class Before extends Term {
 	TermIsMet(): boolean {
-		let termMet = false;
+		const targetValue = this.GetTargetValue();
+		const currentValue = this.bundle.currentValue;
 
-		if (this.bundle.term.value) {
-			const targetDate = new Date(this.bundle.term.value as string);
-			const selectedDate = new Date(this.bundle.currentValue as string);
-			termMet = selectedDate < targetDate;
+		if (!targetValue || currentValue === undefined || currentValue === null || currentValue === '') {
+			return false;
 		}
 
-		return termMet;
+		const targetDate = new Date(targetValue as string);
+		const selectedDate = new Date(currentValue as string);
+
+		if (Number.isNaN(targetDate.getTime()) || Number.isNaN(selectedDate.getTime())) {
+			return false;
+		}
+
+		return selectedDate < targetDate;
 	}
 }

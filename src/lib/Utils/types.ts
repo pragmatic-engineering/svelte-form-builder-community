@@ -326,6 +326,7 @@ export interface SvelteFBComponent {
 	validateDefinition?: () => ValidationResult; //Validation when defining the field
 	validateUserInput?: () => ValidationResult; //Validation when using the field
 	customGetUserData?: () => any; //Method to get the component user data in a custom way. It would be typically used for special non-standard HTML inputs (i.e TinyMCE) that don't use htmlAttribute.value
+	customUserInputSerialization?: () => any; //Optional fallback serializer for user input (supports sync or async values); customGetUserData takes precedence
 	customSetUserData?: (data: any) => any; //Method to set the component user data in a custom way (if not using htmlAttribute.value)
 
 	customFormDefinitionSerialization?: () => Field; //Would be used for custom serialization for form definition
@@ -341,6 +342,7 @@ export interface SvelteFBComponent {
 export interface TableFBComponent extends SvelteFBComponent {
 	getSelectedColumn: () => ColumnComponent;
 	setSelectedColumn: (column: ColumnComponent) => void;
+	syncFieldData?: () => void;
 }
 
 export interface ComponentSelectionMetaData {

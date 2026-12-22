@@ -42,7 +42,7 @@ export class Calculation extends Action {
 				RenderManager.setFieldUserData(targetField, equationResult);
 
 				//Force trigger change
-				get(conditionManager).EvaluateFieldValue(undefined, targetField);
+				await get(conditionManager)?.EvaluateFieldValue?.(undefined, targetField);
 			}
 		} catch (ex) {
 			console.error(ex);

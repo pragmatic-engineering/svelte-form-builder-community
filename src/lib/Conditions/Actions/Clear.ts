@@ -3,11 +3,14 @@ import { DefinitionManager } from '#lib/lib/DefinitionManager';
 
 export class Clear extends Action {
 	async Evaluate(): Promise<void> {
+		if (!this.bundle.field) {
+			return;
+		}
 		const component = DefinitionManager.getFieldInstance(this.bundle.field);
 		const componentName = this.bundle.field.componentName;
 
 		//If component has a customClear, then that will take precedence
-		if (component.customClear) {
+		if (component?.customClear) {
 			component.customClear();
 
 			if (component.triggerConditionChange) {

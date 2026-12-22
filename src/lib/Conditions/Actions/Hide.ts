@@ -4,6 +4,9 @@ import { Show } from '#lib/Conditions/Actions/Show';
 
 export class Hide extends Action {
 	async Evaluate(): Promise<void> {
+		if (!this.bundle.field) {
+			return;
+		}
 		this.bundle.field.hidden = true;
 		this.bundle.field.htmlAttributes.value = null; //clear any previous values out. (May need to be custom function per component)
 		this.triggerFieldChanged();

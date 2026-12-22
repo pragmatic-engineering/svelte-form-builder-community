@@ -27,7 +27,7 @@ export class HideTab extends Action {
 							objectName: field.htmlAttributes.name as string
 						};
 
-						new Hide(bundle).Evaluate();
+						await new Hide(bundle).Evaluate();
 					}
 				}
 			}

@@ -2,14 +2,27 @@ import { Term } from '#lib/Conditions/Terms/Term';
 
 export class GreaterThan extends Term {
 	TermIsMet(): boolean {
-		let termMet = false;
+		const currentValue = this.bundle.currentValue;
+		const targetValue = this.GetTargetValue();
 
-		if (this.bundle.term.value) {
-			const targetNumber = Number(this.bundle.term.value);
-			const currNumber = Number(this.bundle.currentValue);
-			termMet = currNumber > targetNumber;
+		if (
+			currentValue === undefined ||
+			currentValue === null ||
+			currentValue === '' ||
+			targetValue === undefined ||
+			targetValue === null ||
+			targetValue === ''
+		) {
+			return false;
 		}
 
-		return termMet;
+		const targetNumber = Number(targetValue);
+		const currNumber = Number(currentValue);
+
+		if (Number.isNaN(targetNumber) || Number.isNaN(currNumber)) {
+			return false;
+		}
+
+		return currNumber > targetNumber;
 	}
 }

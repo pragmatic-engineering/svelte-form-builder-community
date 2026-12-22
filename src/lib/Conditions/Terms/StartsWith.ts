@@ -4,7 +4,7 @@ export class StartsWith extends Term {
 	TermIsMet(): boolean {
 		return (
 			this.HasUserDataAndTargetValue() &&
-			(this.bundle.currentValue as string).startsWith(this.bundle.term.value as string)
+			String(this.bundle.currentValue).startsWith(String(this.GetTargetValue()))
 		);
 	}
 }

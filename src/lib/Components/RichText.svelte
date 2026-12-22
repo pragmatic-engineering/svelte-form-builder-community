@@ -45,8 +45,12 @@
 		}
 	}
 
+	export function customGetUserData() {
+		return field.htmlAttributes.value;
+	}
+
 	export function customUserInputSerialization() {
-		return encodeURIComponent(field.htmlAttributes.value);
+		return encodeURIComponent(field.htmlAttributes.value ?? '');
 	}
 </script>
 

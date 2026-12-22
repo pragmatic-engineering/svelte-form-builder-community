@@ -29,9 +29,11 @@ export class RenderManager {
 							componentName: fieldInfo.field.componentName
 						};
 
-						//Do any validation defined inside component customGetUserData function
-						if (componentInstance && componentInstance.customGetUserData) {
+						//Prefer the documented customGetUserData hook, then fall back to customUserInputSerialization.
+						if (componentInstance.customGetUserData) {
 							result.value = await componentInstance.customGetUserData();
+						} else if (componentInstance.customUserInputSerialization) {
+							result.value = await componentInstance.customUserInputSerialization();
 						} else {
 							result.value = fieldInfo.field.htmlAttributes.value;
 						}
@@ -53,7 +55,7 @@ export class RenderManager {
 		let value = field.htmlAttributes.value;
 
 		//If component has a customGetUserData, then use that instead
-		if (component.customGetUserData) {
+		if (component?.customGetUserData) {
 			value = component.customGetUserData();
 		}
 
@@ -64,11 +66,11 @@ export class RenderManager {
 		const component = DefinitionManager.getFieldInstance(field);
 
 		//If component has a custom way to set its data, use that, otherwise use default htmlAttribute.value
-		if (component.customSetUserData) {
+		if (component?.customSetUserData) {
 			component.customSetUserData(value);
 		} else {
 			field.htmlAttributes.value = value;
-			component.$set({ field: field });
+			component?.$set({ field: field });
 		}
 	}
 }

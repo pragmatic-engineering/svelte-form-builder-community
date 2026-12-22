@@ -33,8 +33,17 @@
 	import { conditionManager } from '#lib/Utils/store';
 
 	export function validateUserInput(): ValidationResult {
-		var validationResult = table.validate();
 		let errorResult: ValidationError = { field: field, errors: [] };
+		if (!table || !field) {
+			return errorResult;
+		}
+
+		let validationResult: ReturnType<Tabulator['validate']>;
+		try {
+			validationResult = table.validate();
+		} catch {
+			return errorResult;
+		}
 
 		if (minRequiredRows && table.getRows().length < minRequiredRows) {
 			errorResult.errors.push(
@@ -66,31 +75,84 @@
 	}
 
 	export function customReset() {
-		table.setData(field.defaultValue);
+		if (table) {
+			table.setData(field?.defaultValue ?? []);
+		}
 	}
 
 	export function customUserInputSerialization() {
-		return table.getData();
-	}
-
-	export function customFormDefinitionSerialization() {
-		const copiedField = merge({}, field);
-
-		//Get columns and remove parts that don't need to be serialized
-		let columns: ColumnDefinition[] = merge([], table.getColumnDefinitions());
-		if (columns) {
-			columns = removeDeleteColumn(columns);
-
-			for (const column of columns) {
-				delete column.headerMenu;
-				column.title = cleanColumnTitle(column);
+		if (table) {
+			try {
+				return table.getData();
+			} catch {
+				// Tabulator may not be ready or may be destroyed.
 			}
 		}
 
-		copiedField.customAttribute.tableOptions.columns = columns;
-		copiedField.htmlAttributes.value = table.getData();
+		return field?.htmlAttributes?.value ?? [];
+	}
+
+	function getCurrentColumns(): ColumnDefinition[] {
+		if (table && !destroyed) {
+			try {
+				return table.getColumnDefinitions();
+			} catch {
+				// Tabulator may not be ready or may be destroyed.
+			}
+		}
+
+		return field?.customAttribute?.tableOptions?.columns ?? [];
+	}
+
+	function getLiveColumns(columns: ColumnDefinition[] | undefined): ColumnDefinition[] {
+		return removeDeleteColumn(columns ?? []).map((column) => {
+			const copiedColumn = merge({}, column);
+			delete copiedColumn.headerMenu;
+			return copiedColumn;
+		});
+	}
+
+	function getSerializableColumns(
+		columns: ColumnDefinition[] | undefined
+	): ColumnDefinition[] {
+		return getLiveColumns(columns).map((column) => {
+			column.title = cleanColumnTitle(column);
+			return column;
+		});
+	}
+
+	export function customFormDefinitionSerialization(): Field {
+		const copiedField = merge({}, field) as Field;
+		copiedField.htmlAttributes = copiedField.htmlAttributes ?? {};
+		copiedField.customAttribute = copiedField.customAttribute ?? {};
+		copiedField.customAttribute.tableOptions = copiedField.customAttribute.tableOptions ?? {};
+		copiedField.customAttribute.tableOptions.columns = getSerializableColumns(getCurrentColumns());
+		copiedField.htmlAttributes.value = customUserInputSerialization();
 
 		return copiedField;
+	}
+
+	let destroyed = false;
+
+	export function syncFieldData() {
+		if (!table || !field || destroyed) {
+			return;
+		}
+
+		try {
+			field.htmlAttributes = field.htmlAttributes ?? {};
+			field.htmlAttributes.value = table.getData();
+			if ($view == 'build') {
+				field.defaultValue = field.htmlAttributes.value;
+			}
+			field.customAttribute = field.customAttribute ?? {};
+			field.customAttribute.tableOptions = field.customAttribute.tableOptions ?? {};
+			field.customAttribute.tableOptions.columns = getLiveColumns(
+				table.getColumnDefinitions()
+			);
+		} catch {
+			// Tabulator may not be ready or may be destroyed.
+		}
 	}
 
 	let tableElement: HTMLDivElement;
@@ -111,11 +173,15 @@
 	let formParent: DOMRect | undefined;
 	let sizeCheckInterval: ReturnType<typeof setInterval> | undefined;
 	onMount(() => {
-		if (!field.customAttribute) {
-			field.customAttribute = {};
-			field.customAttribute.tableOptions = {
-				columns: []
-			};
+		if (!field) {
+			return;
+		}
+
+		field.htmlAttributes = field.htmlAttributes ?? {};
+		field.customAttribute = field.customAttribute ?? {};
+		field.customAttribute.tableOptions = field.customAttribute.tableOptions ?? {};
+		if (!Array.isArray(field.customAttribute.tableOptions.columns)) {
+			field.customAttribute.tableOptions.columns = [];
 		}
 
 		//Use this to set the width of the tabulator table so it doesn't grow beyond the initial parent div size if adding more columns
@@ -167,9 +233,14 @@
 		}
 
 		table = new Tabulator(tableElement, options);
-		// Keep the bound table instance valid for teardown even if the element is removed.
 
 		table.on('tableBuilt', () => {
+			if (destroyed || !table) {
+				return;
+			}
+
+			syncFieldData();
+
 			//During Build, add a default column if none available
 			if ($view == 'build' && !table.getColumns().length) {
 				addDefaultColumn();
@@ -184,7 +255,10 @@
 		});
 
 		table.on('dataChanged', () => {
-			$conditionManager.EvaluateFieldValue(undefined, field);
+			syncFieldData();
+			if (field) {
+				$conditionManager?.EvaluateFieldValue?.(undefined, field);
+			}
 		});
 
 		window.addEventListener('resize', redraw);
@@ -196,29 +270,46 @@
 
 	function redraw() {
 		setTimeout(() => {
-			table.redraw();
+			if (destroyed || !table) {
+				return;
+			}
+			try {
+				table.redraw();
+			} catch {
+				// Ignore redraw after teardown.
+			}
 		}, 50);
 	}
 
 	function addDeleteColumn() {
 		setTimeout(() => {
-			if (!hasDeleteColumn()) {
-				table.addColumn({
-					title: '',
-					formatter: 'buttonCross',
-					tooltip: 'Delete',
-					download: false,
-					width: 40,
-					hozAlign: 'center',
-					cellClick: function (e, cell) {
-						cell.getRow().delete();
-					}
-				});
+			if (destroyed || !table) {
+				return;
 			}
+							if (!hasDeleteColumn()) {
+					Promise.resolve(
+						table.addColumn({
+							title: '',
+							formatter: 'buttonCross',
+							tooltip: 'Delete',
+							download: false,
+							width: 40,
+							hozAlign: 'center',
+							cellClick: function (e, cell) {
+								cell.getRow().delete();
+							}
+						})
+					)
+						.then(() => syncFieldData())
+						.catch(() => undefined);
+				}
 		}, 100);
 	}
 
 	function hasDeleteColumn() {
+		if (!table) {
+			return false;
+		}
 		let columns: ColumnDefinition[] = table.getColumnDefinitions();
 		if (columns.some((x) => x.tooltip == 'Delete')) {
 			return true;
@@ -230,19 +321,26 @@
 	function newColumn(insertBefore?: boolean, positionTarget?: ColumnLookup) {
 		//Wrapped in timeout else tabulator threw internal error
 		setTimeout(() => {
-			const title = `Column ${table.getColumns().length + 1}`;
-			table.addColumn(
-				{
-					title: title,
-					editor: 'input',
-					field: RemoveAlphaNumeric(title),
-					headerMenu: getColumnHeaderMenu()
-				},
-				insertBefore,
-				positionTarget
-			);
+			if (destroyed || !table) {
+				return;
+			}
+							const title = `Column ${table.getColumns().length + 1}`;
+				Promise.resolve(
+					table.addColumn(
+						{
+							title: title,
+							editor: 'input',
+							field: RemoveAlphaNumeric(title),
+							headerMenu: getColumnHeaderMenu()
+						},
+						insertBefore,
+						positionTarget
+					)
+				)
+					.then(() => syncFieldData())
+					.catch(() => undefined);
 
-			redraw();
+				redraw();
 		}, 100);
 	}
 
@@ -268,9 +366,11 @@
 						}
 					}
 
-					column.delete();
-				}
-			},
+											Promise.resolve(column.delete())
+							.then(() => syncFieldData())
+							.catch(() => undefined);
+					}
+				},
 			{
 				label: 'New Left Column',
 				action: (_e, column) => {
@@ -311,40 +411,42 @@
 			clearInterval(sizeCheckInterval);
 			sizeCheckInterval = undefined;
 		}
+		syncFieldData();
+		destroyed = true;
 		if (table) {
-			field.htmlAttributes.value = table.getData();
-			if (!field.customAttribute) {
-				field.customAttribute = {};
+			try {
+				table.destroy();
+			} catch {
+				// Ignore errors when Tabulator is already torn down.
 			}
-			if (!field.customAttribute.tableOptions) {
-				field.customAttribute.tableOptions = {};
-			}
-			field.customAttribute.tableOptions.columns = table.getColumnDefinitions();
 		}
 		window.removeEventListener('resize', redraw);
 	});
 
 	function downloadTableData() {
+		if (!table || !field) {
+			return;
+		}
 		const date = new Date();
 
 		table.download(
 			'csv',
-			`${field.htmlAttributes.id}-${date.toLocaleDateString()}- ${date.toLocaleTimeString()}.csv`
+			`${field.htmlAttributes?.id}-${date.toLocaleDateString()}- ${date.toLocaleTimeString()}.csv`
 		);
 	}
 
-	$: minRequiredRows = field.dataAttributes?.find((x) => x.name == 'minRequiredRows')?.value;
+	$: minRequiredRows = field?.dataAttributes?.find((x) => x.name == 'minRequiredRows')?.value;
 
 	$: canAddRows =
-		!field.htmlAttributes.disabled &&
-		field.dataAttributes?.find((x) => x.name == 'canAddRows')?.value;
+		!field?.htmlAttributes?.disabled &&
+		field?.dataAttributes?.find((x) => x.name == 'canAddRows')?.value;
 	$: canDeleteRows =
-		!field.htmlAttributes.disabled &&
-		field.dataAttributes?.find((x) => x.name == 'canDeleteRows')?.value;
+		!field?.htmlAttributes?.disabled &&
+		field?.dataAttributes?.find((x) => x.name == 'canDeleteRows')?.value;
 	$: canExportCSV =
-		$view == 'build' || field.dataAttributes?.find((x) => x.name == 'canExportCSV')?.value;
+		$view == 'build' || field?.dataAttributes?.find((x) => x.name == 'canExportCSV')?.value;
 
-	$: tableAttrs = field.htmlAttributes as any;
+	$: tableAttrs = (field?.htmlAttributes ?? {}) as any;
 	$: hasTools = canExportCSV;
 	let showTools: boolean;
 
@@ -353,7 +455,7 @@
 	}
 
 	export function isFilled() {
-		if (table) {
+		if (table && !destroyed) {
 			const rows = table.getRows();
 
 			for (const row of rows) {
@@ -370,49 +472,51 @@
 	}
 </script>
 
-<div on:pointerleave on:pointerenter class="wrapper">
-	<GroupSlot bind:field>
-		<div class="table-controls">
-			<div>
-				{#if hasTools}
-					<span title="Tools">
-						<Icon type="Tools" on:click={() => (showTools = !showTools)} />
-					</span>
-				{/if}
+{#if field}
+	<div on:pointerleave on:pointerenter class="wrapper">
+		<GroupSlot bind:field>
+			<div class="table-controls">
+				<div>
+					{#if hasTools}
+						<span title="Tools">
+							<Icon type="Tools" on:click={() => (showTools = !showTools)} />
+						</span>
+					{/if}
 
-				{#if $view == 'build' || canAddRows}
-					<button
-						title="Add Row"
-						style="border:none;background-color:white"
-						on:click={() => table.addRow({})}
-					>
-						<Icon type="SquarePlus" />
-					</button>
-				{/if}
+					{#if $view == 'build' || canAddRows}
+						<button
+							title="Add Row"
+							style="border:none;background-color:white"
+							on:click={() => table?.addRow({})}
+						>
+							<Icon type="SquarePlus" />
+						</button>
+					{/if}
 
-				{#if showTools}
-					<div class="table-tools">
-						{#if canExportCSV}
-							<div title="Export to CSV">
-								<button title="Export to CSV" on:click={downloadTableData}>
-									Export to CSV
-									<Icon type="Download" />
-								</button>
-							</div>
-						{/if}
-					</div>
-				{/if}
+					{#if showTools}
+						<div class="table-tools">
+							{#if canExportCSV}
+								<div title="Export to CSV">
+									<button title="Export to CSV" on:click={downloadTableData}>
+										Export to CSV
+										<Icon type="Download" />
+									</button>
+								</div>
+							{/if}
+						</div>
+					{/if}
+				</div>
 			</div>
-		</div>
 
-		<ComponentLabel {field} />
-		<div
-			{...tableAttrs}
-			style:width={`${formParent?.width}px`}
-			bind:this={tableElement}
-		></div>
-	</GroupSlot>
-</div>
+			<ComponentLabel {field} />
+			<div
+				{...tableAttrs}
+				style:width={`${formParent?.width}px`}
+				bind:this={tableElement}
+			></div>
+		</GroupSlot>
+	</div>
+{/if}
 
 <svelte:head>
 	<!-- <link

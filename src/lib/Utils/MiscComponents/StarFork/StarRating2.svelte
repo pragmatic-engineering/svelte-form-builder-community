@@ -17,6 +17,11 @@
 
 	let score = 0;
 	$: score = Number(config.score ?? 0);
+
+	function handleScoreInput(event: Event) {
+		const nextScore = Number((event.currentTarget as HTMLInputElement).value);
+		config = { ...config, score: Number.isFinite(nextScore) ? nextScore : 0 };
+	}
 </script>
 
 <section class="stars-container">
@@ -55,7 +60,8 @@
 			min={config.range.min}
 			max={config.range.max}
 			step={config.range.step}
-			bind:value={config.score}
+			value={config.score}
+			on:input={handleScoreInput}
 			on:change
 		/>
 	</div>

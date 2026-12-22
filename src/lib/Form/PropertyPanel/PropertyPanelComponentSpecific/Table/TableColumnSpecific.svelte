@@ -1,7 +1,7 @@
 <script context="module" lang="ts">
 	export const requiredColumn = '<i class="required"></i>';
-	export function cleanColumnTitle(column: ColumnDefinition) {
-		return column.title.split(requiredColumn)[0].trim();
+	export function cleanColumnTitle(column: ColumnDefinition | undefined) {
+		return String(column?.title ?? '').split(requiredColumn)[0].trim();
 	}
 </script>
 
@@ -34,7 +34,7 @@
 	void field;
 
 	// let table: TabulatorFull;
-	let column: ColumnComponent;
+	let column: ColumnComponent | undefined;
 	let title: string;
 	let fieldName: string | undefined;
 	let editor: Editor | undefined;
@@ -45,14 +45,13 @@
 
 	let columnDefinition: ColumnDefinition;
 	let validator: StandardValidatorType[] = [];
-	let fieldInstance: TableFBComponent;
+	let fieldInstance: TableFBComponent | undefined;
 	let formatterParams = {};
 	let editorParams = {};
 
 	onMount(() => {
-		fieldInstance = DefinitionManager.getFieldInstance(field) as TableFBComponent;
-		// table = fieldInstance.getTable();
-		column = fieldInstance.getSelectedColumn();
+		fieldInstance = DefinitionManager.getFieldInstance(field) as TableFBComponent | undefined;
+		column = fieldInstance?.getSelectedColumn?.();
 
 		if (column) {
 			columnDefinition = column.getDefinition();
@@ -95,7 +94,7 @@
 	}
 
 	async function updateDefinition() {
-		if (!column) {
+		if (!column || !fieldInstance) {
 			return;
 		}
 
@@ -124,11 +123,15 @@
 				title: requiredTitle
 			});
 		}
+
+		fieldInstance.syncFieldData?.();
 	}
 
 	$: {
 		//Keep the instance updated with the latest column object every time it changes
-		fieldInstance && fieldInstance.setSelectedColumn(column);
+		if (fieldInstance && column) {
+			fieldInstance.setSelectedColumn?.(column);
+		}
 	}
 
 	$: {

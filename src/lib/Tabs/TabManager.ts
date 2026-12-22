@@ -17,23 +17,25 @@ export class TabManager {
 	}
 
 	static addTab() {
-		const options = get(opts);
+		const definitions = get(mainDefinition);
+		let nextOrder =
+			definitions.reduce(
+				(max, definition) => Math.max(max, Number(definition.tab?.tabOrder) || 0),
+				0
+			) + 1;
+		while (definitions.some((definition) => definition.tab?.id === nextOrder.toString())) {
+			nextOrder += 1;
+		}
 
-		const len = get(mainDefinition).length + 1;
-
-		const tab: FormTab = { label: len.toString(), id: len.toString(), tabOrder: len };
+		const tab: FormTab = {
+			label: nextOrder.toString(),
+			id: nextOrder.toString(),
+			tabOrder: nextOrder
+		};
 		this.MergeTabAttributes(tab);
 
-		const definitions = get(mainDefinition);
-		definitions.push({
-			tab: tab,
-			rows: []
-		});
-
-		mainDefinition.set(definitions);
-
-		options.activeTabOrderValue = len;
-		opts.set(options);
+		mainDefinition.update((current) => [...current, { tab, rows: [] }]);
+		opts.update((current) => ({ ...current, activeTabOrderValue: nextOrder }));
 
 		if (get(opts).builderAPIEvents?.onTabAdded) {
 			get(opts).builderAPIEvents?.onTabAdded?.call(this, tab);
@@ -71,12 +73,32 @@ export class TabManager {
 		}
 
 		const definitions = get(mainDefinition);
-		const filtered = definitions.filter((x) => x.tab != tab);
+		const targetId = tab?.id;
+		const targetOrder = tab?.tabOrder;
+		const filtered = definitions.filter((x) => {
+			if (x.tab === tab) {
+				return false;
+			}
+			if (targetId != undefined && x.tab?.id === targetId) {
+				return false;
+			}
+			if (targetId == undefined && targetOrder != undefined && x.tab?.tabOrder === targetOrder) {
+				return false;
+			}
+			return true;
+		});
+
+		if (filtered.length === definitions.length) {
+			return;
+		}
+
 		mainDefinition.update(() => filtered);
 
-		//Activate the first tab (assuming there is one left)
+		//Activate the first tab (assuming there is one left), otherwise reset the active order
 		if (filtered.length) {
 			this.activateTab(filtered[0].tab?.tabOrder);
+		} else {
+			opts.update((current) => ({ ...current, activeTabOrderValue: 1 }));
 		}
 
 		if (get(opts).builderAPIEvents?.onTabDeleted) {
@@ -91,7 +113,7 @@ export class TabManager {
 	static activateTab(tabOrder: number | undefined) {
 		const options = get(opts);
 
-		if (options.activeTabOrderValue == tabOrder) {
+		if (tabOrder == undefined || options.activeTabOrderValue == tabOrder) {
 			return;
 		}
 
