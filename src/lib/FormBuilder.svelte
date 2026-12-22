@@ -67,17 +67,27 @@
 	$: showToolsIcon = !$opts.disabledViews?.tools && ($view == 'build' || $view == 'preview');
 
 	$: {
+		const definedFields = Array.isArray($mainDefinition)
+			? $mainDefinition.flatMap((definition) =>
+					definition.rows.flatMap((row) => row.fields)
+				)
+			: [];
+		const definedFieldIds = new Set(
+			definedFields
+				.map((field) => field.htmlAttributes?.id)
+				.filter((id): id is string => Boolean(id))
+		);
+
 		$componentInstances = Object.fromEntries(
 			Object.entries($componentInstances).filter(
-				([k, v]) =>
-					v != null && //Remove null item(perhaps deleted manually )
-					$allFields.some((x) => x.htmlAttributes.id == k) //Ensure items have a matching Field by ID (in case id was manually changed there would be extra records)
+				([id, instance]) =>
+					instance != null && definedFieldIds.has(id) //Remove null items and fields no longer in the definition
 			)
 		);
 
-		//Sync all fields so it captures deleted items (which componentInstances will know about)
-		$allFields = $allFields.filter(
-			(x) => $componentInstances[x.htmlAttributes?.id ?? ''] != undefined
+		//Keep the field list in sync with the fields that have mounted components
+		$allFields = definedFields.filter(
+			(field) => $componentInstances[field.htmlAttributes?.id ?? ''] != undefined
 		);
 	}
 

@@ -13,7 +13,6 @@
 		rendering,
 		formMounted,
 		numFormsMounted,
-		allFields,
 		selectedField
 	} from '#lib/Utils/store';
 	import LeftRightDropTarget from '#lib/Form/DragNDrop/LeftRight.svelte';
@@ -54,9 +53,7 @@
 		if ($view == 'build') {
 			field.defaultValue = field.htmlAttributes.value;
 		}
-		if (!$allFields.includes(field)) {
-			$allFields.push(field);
-		}
+		return '';
 	}
 
 	//Pair of functions to allow the user to highlight text inside the build controls without the annoyance of underlying DnD trying to take over and move it
@@ -181,7 +178,7 @@
 							>
 								{#each row.fields as field, fieldIndex (field.htmlAttributes.id)}
 							{@const componentImport = DefinitionManager.getFieldComponent(field)}
-							{@const dummyConst = syncDefaultValue(field)}
+							{syncDefaultValue(field)}
 							{#if componentImport}
 								<!-- Left Dropzone -->
 								{#if DnD.showLeftDropzone(isDragging, dropTargetRowIndex, rowIndex, row, fieldIndex, $isComponentSelectionDragging)}
