@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - '*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Git tag to publish (for example v2.0.0)'
+        required: true
+        default: 'v2.0.0'
 
 jobs:
   publish-package:
@@ -12,10 +18,11 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -34,14 +41,33 @@ jobs:
           test -f dist/src/index.js
           test -f dist/types/index.d.ts
       - name: Set package version from tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_TAG#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
           npm version "$VERSION" --no-git-tag-version --allow-same-version
+      - name: Check GitHub Packages for version
+        id: check-github
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "@pragmatic-engineering/svelte-form-builder-community@$VERSION" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Version $VERSION already exists on GitHub Packages. Skipping publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to GitHub Packages
+        if: steps.check-github.outputs.exists != 'true'
         run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
