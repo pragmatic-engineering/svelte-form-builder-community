@@ -1,6 +1,6 @@
 # Svelte Form Builder
 
-Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library for Svelte 5. It includes 28 standard components, 5 advanced components, Condition Management, and a fully typed TypeScript API. It is open source under the [GPL-3.0 license](https://svelte-form-builder-docs.vercel.app/en/license/gpl3).
+Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library for Svelte 5. It includes 28 standard components, 5 advanced components, Condition Management, and a fully typed TypeScript API. It is open source under the [MIT license](https://svelte-form-builder-docs.vercel.app/en/license/mit).
 
 ## Key capabilities
 
