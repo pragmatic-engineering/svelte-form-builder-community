@@ -358,5 +358,5 @@ Conditions run only in the `preview` and `render` views. They do not change the 
 ## Documentation
 
 - [Documentation](https://svelte-form-builder-docs.vercel.app/en/intro/docs)
-- [Installation](https://svelte-form-builder-docs.vercel.app/en/intro/install)
+- [Installation](https://svelte-form-builder-docs.vercel.app/en/intro/docs)
 - [Conditions documentation](https://svelte-form-builder-docs.vercel.app/en/conditions/intro)
