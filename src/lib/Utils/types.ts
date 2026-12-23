@@ -216,6 +216,7 @@ export interface BuilderOptions {
 	customCss?: string;
 	customClass?: string;
 	conditionActionHandlers?: Record<string, ConditionActionHandler>;
+	disabledConditionActions?: (ConditionActionOption | ConditionActionName)[];
 	fileUploadHandler?: FileUploadHandler;
 	fieldPresets?: FieldPreset[];
 	validatePages?: boolean;
@@ -459,6 +460,73 @@ export interface ValidationError {
 	validity?: ValidityState;
 }
 
+export interface DefinitionValidationError {
+	path: string;
+	message: string;
+	code?: string;
+}
+
+export interface DefinitionValidationResult {
+	valid: boolean;
+	errors: DefinitionValidationError[];
+}
+
+export type DefinitionValidationInput =
+	| FormDefinition[]
+	| {
+			formDefinition?: FormDefinition[];
+			conditions?: Condition[];
+			rows?: DefinitionRows[];
+			tab?: FormTab;
+	  }
+	| string;
+
+export interface ValidateDefinitionOptions {
+	disableComponents?: FormComponentsType[];
+	/** Alias for disableComponents. */
+	disabledComponents?: FormComponentsType[];
+	disabledConditionActions?: (ConditionActionOption | ConditionActionName)[];
+	componentOptions?: ComponentOptions[];
+	conditions?: Condition[];
+}
+
+export interface EvaluateConditionsOptions {
+	/** Additional conditions when the definition input is a FormDefinition[] list. */
+	conditions?: Condition[];
+	/** Actions blocked with the #22 option. Accepts enum values and names. */
+	disabledConditionActions?: (ConditionActionOption | ConditionActionName)[];
+	/** Optional allow-list for safe actions. Accepts enum values and names. */
+	allowedConditionActions?: (ConditionActionOption | ConditionActionName)[];
+	/** Default true. Report broken field references and invalid term/action shapes. */
+	strict?: boolean;
+}
+
+export interface ConditionEvaluationError {
+	conditionId?: string;
+	message: string;
+	code?: string;
+}
+
+export interface ConditionFieldState {
+	visible: boolean;
+	required: boolean;
+	disabled: boolean;
+}
+
+export interface ConditionEvaluationMessage {
+	text: string;
+	type?: string;
+	duration?: number;
+}
+
+export interface ConditionEvaluationResult {
+	valid: boolean;
+	errors: ConditionEvaluationError[];
+	fields: Record<string, ConditionFieldState>;
+	values: Record<string, unknown>;
+	messages: ConditionEvaluationMessage[];
+}
+
 export type views = 'build' | 'settings' | 'render' | 'preview' | 'conditions';
 
 export interface SerializeResult {
@@ -520,6 +588,8 @@ export enum ConditionMatchOn {
 	All = 1
 }
 
+export type ConditionMatchOnName = 'Any' | 'All';
+
 export interface ConditionTerm {
 	id: string;
 	fieldName: string;
@@ -535,6 +605,8 @@ export enum TargetOption {
 	PreDefinedValue = 1,
 	OtherField = 2
 }
+
+export type TargetOptionName = 'Value' | 'PreDefinedValue' | 'OtherField';
 export enum TermOperator {
 	Equals = 0,
 	NotEquals = 1,
@@ -551,6 +623,22 @@ export enum TermOperator {
 	DoesNotContain = 12,
 	Contains = 13
 }
+
+export type TermOperatorName =
+	| 'Equals'
+	| 'NotEquals'
+	| 'StartsWith'
+	| 'NotStartsWith'
+	| 'EndsWith'
+	| 'NotEndsWith'
+	| 'GreaterThan'
+	| 'LessThan'
+	| 'Before'
+	| 'After'
+	| 'IsFilled'
+	| 'IsEmpty'
+	| 'DoesNotContain'
+	| 'Contains';
 
 export interface ConditionAction {
 	id: string;
@@ -597,3 +685,25 @@ export enum ConditionActionOption {
 	Webhook = 18,
 	ShowResult = 19
 }
+
+export type ConditionActionName =
+	| 'None'
+	| 'Show'
+	| 'Hide'
+	| 'Require'
+	| 'UnRequire'
+	| 'Enable'
+	| 'Disable'
+	| 'ShowTab'
+	| 'HideTab'
+	| 'ActivateTab'
+	| 'SkipToField'
+	| 'ShowMessage'
+	| 'Clear'
+	| 'Copy'
+	| 'Calculation'
+	| 'CustomFunction'
+	| 'Redirect'
+	| 'FocusField'
+	| 'Webhook'
+	| 'ShowResult';

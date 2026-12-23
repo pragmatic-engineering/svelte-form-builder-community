@@ -9,6 +9,7 @@
 	import { nanoid } from 'nanoid';
 	import { toast } from '#lib/toast';
 	import { ValidateEquation } from '#lib/Conditions/Actions/Calculation/Calculation';
+	import { getDefaultConditionAction } from '#lib/Conditions/UI/ConditionUITypes';
 	import {
 		ConditionActionOption,
 		TargetOption,
@@ -40,7 +41,7 @@
 			...singleCondition.actions,
 			{
 				id: nanoid(8),
-				action: ConditionActionOption.Show
+				action: getDefaultConditionAction($opts.disabledConditionActions)
 			}
 		];
 	}

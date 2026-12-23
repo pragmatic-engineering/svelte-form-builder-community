@@ -1,4 +1,10 @@
-import { ConditionActionOption, TargetOption, TermOperator } from '#lib/Utils/types';
+import {
+	ConditionActionOption,
+	TargetOption,
+	TermOperator,
+	type ConditionActionName
+} from '#lib/Utils/types';
+import { conditionActionFromName } from '#lib/Conditions/ConditionEnums';
 
 import type {
 	ConditionAction,
@@ -326,3 +332,47 @@ export const doActions: ConditionActionOptionAttributes[] = [
 		text: `Show Result Screen`
 	}
 ];
+
+export function isConditionActionDisabled(
+	action: ConditionActionOption,
+	disabledActions?: (ConditionActionOption | ConditionActionName)[]
+) {
+	const actionValue = Number(action);
+
+	return (disabledActions ?? []).some((item) => {
+		if (typeof item === 'number') {
+			return Number(item) === actionValue;
+		}
+
+		if (typeof item === 'string') {
+			const parsed = conditionActionFromName(item);
+			return parsed !== undefined && Number(parsed) === actionValue;
+		}
+
+		return false;
+	});
+}
+
+export function getAvailableConditionActions(
+	disabledActions?: (ConditionActionOption | ConditionActionName)[]
+) {
+	return doActions.filter((action) => !isConditionActionDisabled(action.value, disabledActions));
+}
+
+export function getDefaultConditionAction(
+	disabledActions?: (ConditionActionOption | ConditionActionName)[]
+) {
+	const available = getAvailableConditionActions(disabledActions).filter(
+		(action) => action.value !== ConditionActionOption.None
+	);
+	return available[0]?.value ?? ConditionActionOption.None;
+}
+
+export function getConditionActionLabel(action: ConditionActionOption) {
+	return (
+		doActions
+			.find((item) => Number(item.value) === Number(action))
+			?.text.replace(/<svg[\s\S]*?<\/svg>/g, '')
+			.trim() ?? `Action ${action}`
+	);
+}

@@ -5,7 +5,8 @@ import {
 	type TermIsMetBundle,
 	type ActionEvaluationBundle,
 	actionsToIncompatibleActions,
-	actionsToSkipOnInitialLoad
+	actionsToSkipOnInitialLoad,
+	isConditionActionDisabled
 } from '#lib/Conditions/UI/ConditionUITypes';
 import { allFields, opts, rendering } from '#lib/Utils/store';
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
@@ -223,7 +224,10 @@ export class ConditionManager {
 		condition.isActivated = termsMet;
 
 		for (const action of condition.actions) {
-			if (this.SkipActionsOnInitialLoad(action)) {
+			if (
+				this.ActionIsDisabled(action) ||
+				this.SkipActionsOnInitialLoad(action)
+			) {
 				continue;
 			}
 
@@ -257,7 +261,10 @@ export class ConditionManager {
 
 	UndoActions(condition: Condition, termsMet: boolean) {
 		for (const action of condition.actions) {
-			if (this.SkipActionsOnInitialLoad(action)) {
+			if (
+				this.ActionIsDisabled(action) ||
+				this.SkipActionsOnInitialLoad(action)
+			) {
 				continue;
 			}
 
@@ -379,6 +386,10 @@ export class ConditionManager {
 
 	SkipActionsOnInitialLoad(action: ConditionAction) {
 		return this.isInitialLoad && actionsToSkipOnInitialLoad.includes(Number(action.action));
+	}
+
+	ActionIsDisabled(action: ConditionAction) {
+		return isConditionActionDisabled(action.action, get(opts).disabledConditionActions);
 	}
 
 	async EvaluateFieldValue(e: Event | undefined, field: Field, customValue: unknown = undefined) {

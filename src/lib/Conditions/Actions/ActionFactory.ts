@@ -19,8 +19,11 @@ import { ShowTab } from '#lib/Conditions/Actions/ShowTab';
 import { SkipToField } from '#lib/Conditions/Actions/SkipToField';
 import { UnRequire } from '#lib/Conditions/Actions/UnRequire';
 import { Webhook } from '#lib/Conditions/Actions/Webhook';
+import { isConditionActionDisabled } from '#lib/Conditions/UI/ConditionUITypes';
 import type { ActionEvaluationBundle } from '#lib/Conditions/UI/ConditionUITypes';
+import { opts } from '#lib/Utils/store';
 import { ConditionActionOption } from '#lib/Utils/types';
+import { get } from 'svelte/store';
 
 export class ActionFactory {
 	public static GetAction(bundle: ActionEvaluationBundle) {
@@ -48,6 +51,10 @@ export class ActionFactory {
 		};
 
 		if (bundle.action) {
+			if (isConditionActionDisabled(bundle.action.action, get(opts).disabledConditionActions)) {
+				return undefined;
+			}
+
 			return ActionsMap[bundle.action.action];
 		}
 	}

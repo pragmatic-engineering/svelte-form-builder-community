@@ -2,8 +2,12 @@ import { get } from 'svelte/store';
 
 import type { ValidationError, ValidationResult, FieldInfo, FormTab } from '#lib/Utils/types';
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
-import { componentInstances, mainDefinition } from '#lib/Utils/store';
+import { componentInstances, mainDefinition, opts } from '#lib/Utils/store';
 import { isFieldInHiddenOrCollapsedSection } from '#lib/lib/SectionUtils';
+import {
+	getConditionActionLabel,
+	isConditionActionDisabled
+} from '#lib/Conditions/UI/ConditionUITypes';
 
 export function validateDefinitions() {
 	const results: ValidationError[] = [];
@@ -24,6 +28,25 @@ export function validateDefinitions() {
 			appendResults(validationResult, results);
 		}
 	});
+
+	const disabledActions = get(opts).disabledConditionActions;
+	if (disabledActions?.length) {
+		for (const [index, condition] of (get(opts).conditions ?? []).entries()) {
+			const errors = (condition.actions ?? [])
+				.filter((action) => isConditionActionDisabled(action.action, disabledActions))
+				.map(
+					(action) =>
+						`Condition ${index + 1} uses disabled action "${getConditionActionLabel(action.action)}"`
+				);
+
+			if (errors.length) {
+				results.push({
+					field: condition.terms?.[0]?.field as never,
+					errors
+				});
+			}
+		}
+	}
 
 	return results;
 }
@@ -46,7 +69,7 @@ export function validateUserInputs(tab?: FormTab) {
 		if (tab && fieldInfo.tab?.id !== tab.id) {
 			continue;
 		}
-		if (fieldInfo.field.hidden) {
+		if (fieldInfo.field.hidden || fieldInfo.field.htmlAttributes?.disabled) {
 			continue;
 		}
 		const definition = definitions.find((item) => item.tab?.id === fieldInfo.tab?.id);

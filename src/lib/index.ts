@@ -8,6 +8,10 @@ import { ThemeMap } from '#lib/Utils/Misc/Theme';
 import type { ThemeType } from '#lib/Utils/Misc/Theme';
 import {
 	FormComponents,
+	ConditionActionOption,
+	ConditionMatchOn,
+	TermOperator,
+	TargetOption,
 	type ComponentOptions,
 	type Condition,
 	type CustomDataAttribute,
@@ -24,10 +28,30 @@ import {
 	type ValidationResult,
 	type ConditionActionHandler,
 	type FileUploadHandler,
-	type FieldPreset
+	type FieldPreset,
+	type DefinitionValidationError,
+	type DefinitionValidationResult,
+	type DefinitionValidationInput,
+	type ValidateDefinitionOptions
 } from '#lib/Utils/types';
+import { evaluateConditions } from '#lib/Conditions/ConditionEvaluator';
+import {
+	conditionActionNames,
+	conditionActionToName,
+	conditionActionFromName,
+	conditionMatchOnNames,
+	conditionMatchOnToName,
+	conditionMatchOnFromName,
+	termOperatorNames,
+	termOperatorToName,
+	termOperatorFromName,
+	targetOptionNames,
+	targetOptionToName,
+	targetOptionFromName
+} from '#lib/Conditions/ConditionEnums';
 import { BuilderAPI } from '#lib/lib/API/BuilderAPI';
 import { RenderAPI } from '#lib/lib/API/RenderAPI';
+import { validateDefinition } from '#lib/lib/DefinitionValidator';
 import {
 	reloadFormDefinition,
 	type ReloadFormDefinitionInput
@@ -42,8 +66,26 @@ export {
 	convertDataAttributes,
 	ThemeMap,
 	FormComponents,
+	ConditionActionOption,
+	ConditionMatchOn,
+	TermOperator,
+	TargetOption,
+	conditionActionNames,
+	conditionActionToName,
+	conditionActionFromName,
+	conditionMatchOnNames,
+	conditionMatchOnToName,
+	conditionMatchOnFromName,
+	termOperatorNames,
+	termOperatorToName,
+	termOperatorFromName,
+	targetOptionNames,
+	targetOptionToName,
+	targetOptionFromName,
 	BuilderAPI,
 	RenderAPI,
+	validateDefinition,
+	evaluateConditions,
 	reloadFormDefinition,
 	toast,
 	Toaster
@@ -69,5 +111,20 @@ export type ValidationResult_ = ValidationResult;
 export type ConditionActionHandler_ = ConditionActionHandler;
 export type FileUploadHandler_ = FileUploadHandler;
 export type FieldPreset_ = FieldPreset;
+export type DefinitionValidationError_ = DefinitionValidationError;
+export type DefinitionValidationResult_ = DefinitionValidationResult;
+export type DefinitionValidationInput_ = DefinitionValidationInput;
+export type ValidateDefinitionOptions_ = ValidateDefinitionOptions;
 export type ConditionAction_ = import('#lib/Utils/types').ConditionAction;
 export type ReloadFormDefinitionInput_ = ReloadFormDefinitionInput;
+export type {
+	ConditionActionName,
+	ConditionMatchOnName,
+	TermOperatorName,
+	TargetOptionName,
+	EvaluateConditionsOptions,
+	ConditionEvaluationError,
+	ConditionFieldState,
+	ConditionEvaluationMessage,
+	ConditionEvaluationResult
+} from '#lib/Utils/types';

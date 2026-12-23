@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { doActions, termToFriendlyNames } from '#lib/Conditions/UI/ConditionUITypes';
+	import {
+		doActions,
+		getDefaultConditionAction,
+		termToFriendlyNames
+	} from '#lib/Conditions/UI/ConditionUITypes';
 	import { DefinitionManager } from '#lib/lib/DefinitionManager';
 	import DropdownMenu from '#lib/Utils/MiscComponents/DropdownMenu.svelte';
 	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
@@ -32,7 +36,7 @@
 
 		let action: ConditionAction = {
 			id: nanoid(8),
-			action: ConditionActionOption.Show
+			action: getDefaultConditionAction($opts.disabledConditionActions)
 		};
 
 		singleCondition = {
