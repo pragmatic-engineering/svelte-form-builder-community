@@ -24,10 +24,14 @@
 	}
 </script>
 
-{#if targetOptions}
-	{#key targetOptions}{/key}
+{#if targetOptions.length > 0}
+	<DisplayContentsWrapper showIf={true}>
+		<b>TARGET</b>
+		<Svelecte
+			options={targetOptions}
+			bind:value={selectedTarget}
+			labelField="text"
+			valueField="value"
+		/>
+	</DisplayContentsWrapper>
 {/if}
-<DisplayContentsWrapper showIf={targetOptions.length > 0}>
-	<b>TARGET</b>
-	<Svelecte options={targetOptions} bind:value={selectedTarget} />
-</DisplayContentsWrapper>

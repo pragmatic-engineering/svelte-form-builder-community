@@ -12,8 +12,11 @@
 		FormComponents,
 		type ComponentOptions,
 		type Field,
+		type FieldPreset,
 		type FormComponentsType
 	} from '#lib/Utils/types';
+	import { getFieldPresets } from '#lib/lib/FieldPresets';
+	import cloneDeep from 'lodash.clonedeep';
 	import { afterUpdate, onMount } from 'svelte';
 	import { DragNDrop } from '#lib/Form/DragNDrop/DragNDrop';
 	import { TabManager } from '#lib/Tabs/TabManager';
@@ -100,9 +103,38 @@
 		}
 	}
 
+	async function insertPreset(preset: FieldPreset) {
+		const activeTab = TabManager.getActiveTabDefinition();
+		const tabID = activeTab?.tab?.id;
+		if (!tabID) {
+			return;
+		}
+
+		const fieldGroup = preset.rows.map((row) => ({
+			fields: row.map((field) => cloneDeep(field) as Field)
+		}));
+		const fields = await DefinitionManager.addFieldGroupToTab(tabID, fieldGroup);
+		const addedField = fields[0];
+		if (addedField) {
+			selectedField.set(addedField);
+			if ($opts.editOnAdd) {
+				QuickMenuUtils.editField(addedField);
+			}
+			scrollTo(addedField);
+			toast.success(`${preset.label} preset added`);
+		}
+
+		if (get(mobilePanel) === 'add') {
+			mobilePanel.set(null);
+		}
+	}
+
 	//Get list of all categories
 	let componentCategories: string[] = [];
 	let starredComponentNames = getStarredComponents();
+	let fieldPresets: FieldPreset[] = [];
+	let filteredPresets: FieldPreset[] = [];
+	let selectedPreset: FieldPreset | null = null;
 
 	function appendCategories(categories: string[] | undefined) {
 		if (categories) {
@@ -171,6 +203,8 @@
 				allComponentList = [...allComponentList, { ...item, ...metaData }];
 			}
 		}
+
+		fieldPresets = getFieldPresets($opts.fieldPresets ?? []);
 
 		//Restore last used category
 		selectedComponentFilter = readStorage(storage_lastSelectedCategory) ?? 'all';
@@ -249,6 +283,9 @@
 
 	let selectedComponentFilter: string = 'all';
 	function onFilterComponents() {
+		selectedPreset = null;
+		filteredPresets = [];
+
 		if (selectedComponentFilter == 'all') {
 			filteredComponents = allComponentList;
 			sortFilteredComponents();
@@ -260,6 +297,14 @@
 					allComponentList.filter((x) => x.componentName == name)[0]
 				];
 			}
+		} else if (selectedComponentFilter == 'presets') {
+			filteredComponents = [];
+			filteredPresets = fieldPresets;
+		} else if (selectedComponentFilter.startsWith('preset:')) {
+			selectedPreset =
+				fieldPresets.find((preset) => `preset:${preset.id}` === selectedComponentFilter) ?? null;
+			filteredPresets = selectedPreset ? [selectedPreset] : [];
+			filteredComponents = [];
 		} else {
 			filteredComponents = filterCategories(selectedComponentFilter);
 			sortFilteredComponents();
@@ -287,6 +332,14 @@
 			onFilterComponents();
 		} else {
 			filteredComponents = filterByKeyword(keywordSearchTerm);
+			const keyword = keywordSearchTerm.toLowerCase();
+			filteredPresets = fieldPresets.filter(
+				(preset) =>
+					preset.label.toLowerCase().includes(keyword) ||
+					preset.description?.toLowerCase().includes(keyword) ||
+					preset.keywords?.some((item) => item.toLowerCase().includes(keyword))
+			);
+			selectedPreset = null;
 		}
 	}
 
@@ -356,6 +409,14 @@
 				<option value="Common">Common</option>
 				<option value="starred">Starred</option>
 				<option value="all">All fields</option>
+				{#if fieldPresets.length}
+					<optgroup label="Presets">
+						<option value="presets">All presets</option>
+						{#each fieldPresets as preset}
+							<option value={`preset:${preset.id}`}>{preset.label}</option>
+						{/each}
+					</optgroup>
+				{/if}
 
 					{#each [...componentCategories].sort() as category}
 					{#if !specialCategories.includes(category)}
@@ -478,6 +539,24 @@
 		{/if}
 
 		<div class="component-list">
+			{#if filteredPresets.length}
+				<div class="preset-list" aria-label="Field presets">
+					{#each filteredPresets as preset}
+						<button
+							type="button"
+							class="preset-selection"
+							aria-label={`Add ${preset.label} preset`}
+							on:click={() => insertPreset(preset)}
+						>
+							{#if preset.icon}<span class="preset-icon">{@html preset.icon}</span>{/if}
+							<span class="preset-text">
+								<strong>{preset.label}</strong>
+								{#if preset.description && !isShrunk}<small>{preset.description}</small>{/if}
+							</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
 			{#each filteredComponents as item}
 				{#if item}
 					<button
@@ -504,7 +583,7 @@
 					</button>
 				{/if}
 			{/each}
-			{#if filteredComponents.filter(Boolean).length === 0}
+			{#if filteredComponents.filter(Boolean).length === 0 && filteredPresets.length === 0}
 				<p class="empty-list">No fields match this search.</p>
 			{/if}
 		</div>
@@ -517,12 +596,12 @@
 		top: 0px;
 		display: flex;
 		flex-direction: column;
-		border: 1px solid #d7dde5;
+		border: 1px solid var(--sfb-border, #d7dde5);
 		z-index: 9;
-		background-color: white;
+		background-color: var(--sfb-surface, #ffffff);
 		overflow-y: auto;
 		border-radius: 10px;
-		color: #1f2937;
+		color: var(--sfb-text, #1f2937);
 		font-size: 14px;
 	}
 
@@ -574,10 +653,10 @@
 		min-height: 36px;
 		width: 100%;
 		padding: 7px 9px;
-		border: 1px solid #cbd5e1;
+		border: 1px solid var(--sfb-border, #cbd5e1);
 		border-radius: 7px;
-		background: #ffffff;
-		color: #1f2937;
+		background: var(--sfb-input-bg, #ffffff);
+		color: var(--sfb-text, #1f2937);
 		font: inherit;
 	}
 
@@ -599,12 +678,12 @@
 		border: 0;
 		border-radius: 6px;
 		background: transparent;
-		color: #475569;
+		color: var(--sfb-text-muted, #475569);
 		cursor: pointer;
 	}
 
 	.icon-button:hover {
-		background: #f1f5f9;
+		background: var(--sfb-surface-alt, #f1f5f9);
 	}
 
 	.component-list {
@@ -632,6 +711,57 @@
 
 	.component-selection:hover {
 		background-color: var(--svelte-fb-component-selection-hover-background-color, #eff6ff);
+	}
+
+	.preset-list {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin-bottom: 6px;
+	}
+
+	.preset-selection {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		width: 100%;
+		padding: 8px;
+		border: 1px solid var(--sfb-border, #dbe2ea);
+		border-radius: 8px;
+		background: var(--sfb-surface-alt, #f8fafc);
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.preset-selection:hover {
+		border-color: var(--sfb-accent, #2563eb);
+		background: var(--sfb-accent-soft, #eff6ff);
+	}
+
+	.preset-selection:focus-visible {
+		outline: 2px solid var(--sfb-accent, #2563eb);
+		outline-offset: 1px;
+	}
+
+	.preset-icon {
+		display: inline-flex;
+		flex: 0 0 auto;
+		margin-top: 2px;
+	}
+
+	.preset-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.preset-text small {
+		color: var(--sfb-text-muted, #64748b);
+		font-size: 12px;
+		line-height: 1.3;
 	}
 
 	.drag-grip {

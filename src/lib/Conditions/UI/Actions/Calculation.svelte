@@ -107,6 +107,8 @@
 		<Svelecte
 			options={mathOperators}
 			bind:value={mathOperator}
+			labelField="text"
+			valueField="value"
 			placeholder="Operator"
 			onChange={() => {
 				equation = `${equation} ${mathOperator}`;
@@ -122,6 +124,7 @@
 			groupItemsField="items"
 			bind:value={selectedFunction}
 			labelField="text"
+			valueField="value"
 			placeholder="Function"
 			onChange={() => {
 				equation = `${equation} ${selectedFunction}()`;

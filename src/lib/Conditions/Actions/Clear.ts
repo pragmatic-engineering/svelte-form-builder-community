@@ -27,13 +27,13 @@ export class Clear extends Action {
 		) {
 			this.bundle.field.htmlAttributes.value = [];
 			this.bundle.field.htmlAttributes.checked = false;
-			this.triggerFieldChanged(component);
+			this.triggerFieldChanged();
 			return;
 		}
 
 		//Assume all else will be Input types, simply set value to blank
 		this.bundle.field.htmlAttributes.value = '';
-		this.triggerFieldChanged(component);
+		this.triggerFieldChanged();
 	}
 
 	Undo(): void {

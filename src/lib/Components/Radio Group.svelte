@@ -133,6 +133,7 @@
 						on:change={triggerConditionChange}
 						on:change={componentOptions?.events?.onchange}
 						on:input={componentOptions?.events?.oninput}
+						on:input={triggerConditionChange}
 						on:blur={componentOptions?.events?.onblur}
 						on:focus={componentOptions?.events?.onfocus}
 						on:keyup={componentOptions?.events?.onkeyup}

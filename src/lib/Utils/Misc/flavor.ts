@@ -31,6 +31,7 @@ export const DynamicImportMap: Partial<Record<FormComponentsType, Promise<any>>>
 	Canvas: import(`../../Components/Canvas.svelte`),
 	Divider: import(`../../Components/Divider.svelte`),
 	Stars: import(`../../Components/Stars.svelte`),
+	Section: import(`../../Components/Section.svelte`),
 
 	AutoComplete: import(`../../Components/AutoComplete.svelte`),
 	Matrix: import(`../../Components/Matrix.svelte`),

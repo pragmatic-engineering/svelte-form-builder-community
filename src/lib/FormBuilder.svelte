@@ -1,8 +1,9 @@
 <script lang="ts">
-	import type { BuilderOptions, FormDefinition } from '#lib/Utils/types';
+	import type { BuilderOptions, FormDefinition, SerializeResult } from '#lib/Utils/types';
 	import {
 		opts,
 		componentSelectionPoppedOut,
+		rendering,
 		view,
 		showPropertyPanel,
 		propertyField,
@@ -17,8 +18,12 @@
 		conditionManager,
 		selectedField,
 		mobilePanel,
-		tabPropertiesOpen
+		tabPropertiesOpen,
+		conditionResult,
+		builderMountCount
 	} from '#lib/Utils/store';
+	import { get } from 'svelte/store';
+	import { onDestroy, onMount } from 'svelte';
 	import ComponentSelection from '#lib/ComponentSelection/ComponentSelection.svelte';
 	import DragImage from '#lib/Utils/MiscComponents/DragImage.svelte';
 	import Settings from '#lib/Views/Settings.svelte';
@@ -42,8 +47,38 @@
 	import PinnedComponentSelection from '#lib/ComponentSelection/PinnedComponentSelection.svelte';
 	import ConditionsView from '#lib/Views/Conditions.svelte';
 	import { ConditionManager } from '#lib/lib/ConditionManager';
+	import { validateUserInputs } from '#lib/lib/Validation';
+	import { TabManager } from '#lib/Tabs/TabManager';
 	import cloneDeep from 'lodash.clonedeep';
 	$numFormsMounted = 0;
+
+	$: userCssVariables = Object.entries($opts.cssVariables ?? {})
+		.map(([name, value]) => `${name.startsWith('--') ? name : `--sfb-${name}`}: ${value};`)
+		.join(' ');
+
+	function injectCustomCss(node: HTMLElement, css: string | undefined) {
+		let styleElement: HTMLStyleElement | undefined;
+		const apply = (value?: string) => {
+			if (!value) {
+				styleElement?.remove();
+				styleElement = undefined;
+				return;
+			}
+			if (!styleElement) {
+				styleElement = document.createElement('style');
+				styleElement.setAttribute('data-sfb-custom-css', '');
+				document.head.appendChild(styleElement);
+			}
+			styleElement.textContent = value;
+		};
+		apply(css);
+		return {
+			update: apply,
+			destroy() {
+				styleElement?.remove();
+			}
+		};
+	}
 
 	export let options: Partial<BuilderOptions>;
 	OptionsProcessor.loadDefaults(options as BuilderOptions);
@@ -51,7 +86,23 @@
 	export const builderAPI = BuilderAPI;
 	export const renderAPI = RenderAPI;
 
-	$optionsProcessorStore = new OptionsProcessor($opts);
+	const processor = new OptionsProcessor($opts);
+	$optionsProcessorStore = processor;
+
+	onMount(() => {
+		builderMountCount.update((count) => count + 1);
+	});
+
+	onDestroy(() => {
+		builderMountCount.update((count) => Math.max(0, count - 1));
+		if (get(builderMountCount) === 0) {
+			if (get(optionsProcessorStore) === processor) {
+				optionsProcessorStore.set({} as OptionsProcessor);
+			}
+			formMounted.set(false);
+			numFormsMounted.set(0);
+		}
+	});
 
 	$: if ($opts.toastOptions) {
 		toast.configure($opts.toastOptions);
@@ -197,6 +248,25 @@
 		$tabPropertiesOpen = false;
 		selectedField.set(null);
 	}
+
+	async function handleFormSubmit(event: SubmitEvent) {
+		event.preventDefault();
+		const errors = validateUserInputs();
+		if (errors.length) {
+			const firstError = errors[0];
+			if (firstError.tab?.tabOrder !== undefined) {
+				TabManager.activateTab(firstError.tab.tabOrder);
+			}
+			toast.error(firstError.errors[0] ?? 'Please fix the form errors.');
+			return;
+		}
+
+		if (!$opts.onSubmit) {
+			return;
+		}
+		const data = JSON.parse(await RenderManager.serialize()) as SerializeResult[];
+		await $opts.onSubmit(data, event);
+	}
 </script>
 
 <svelte:window on:keydown={handleKeydown} />
@@ -206,7 +276,10 @@
 {/if}
 
 <div
-	class={CScope('root')}
+	class={`${CScope('root')} ${$opts.customClass ?? ''}`.trim()}
+	data-sfb-theme={$opts.theme ?? 'Default'}
+	data-sfb-view={$view}
+	use:injectCustomCss={$opts.customCss}
 	style="
 	--svelte-fb-root-color:{$opts.styling?.root?.css?.color ?? 'unset'};
 	--svelte-fb-root-background-color: {$opts.styling?.root?.css?.backgroundColor ?? 'unset'};
@@ -226,6 +299,7 @@
 
 	--svelte-fb-component-selection-hover-background-color:{$opts.styling?.componentSelection
 		?.componentItemHoverBackgroundColor ?? 'unset'};
+	{userCssVariables}
 	"
 	style:color={$opts.styling?.root?.css?.color ?? 'unset'}
 	style:background={$opts.styling?.root?.css?.background ?? 'unset'}
@@ -313,7 +387,16 @@
 
 		<!-- Tab Content/Form Content Wrapper -->
 		<DisplayContentsWrapper showIf={$view != 'settings'}>
-			<div class:svelte-fb-build-layout={$view == 'build'}>
+			<svelte:element
+				this={$rendering ? 'form' : 'div'}
+				class={$view == 'build'
+					? 'svelte-fb-build-layout'
+					: $rendering
+						? 'svelte-fb-render-form'
+						: undefined}
+				style={$rendering ? 'display: contents;' : undefined}
+				on:submit={handleFormSubmit}
+			>
 				{#each $mainDefinition as formDefinition}
 					<DisplayContentsWrapper
 						showIf={$opts.activeTabOrderValue == formDefinition.tab?.tabOrder}
@@ -327,7 +410,7 @@
 						<PinnedComponentSelection />
 					</div>
 				{/if}
-			</div>
+			</svelte:element>
 		</DisplayContentsWrapper>
 
 		{#if $view == 'build'}
@@ -431,6 +514,25 @@
 		</div>
 	{/if}
 
+	{#if $conditionResult}
+		<div
+			class="svelte-fb-result-backdrop"
+			role="dialog"
+			aria-modal="true"
+			aria-label={$conditionResult.title || 'Result'}
+		>
+			<div class="svelte-fb-result-card">
+				{#if $conditionResult.title}
+					<h2>{$conditionResult.title}</h2>
+				{/if}
+				<p>{$conditionResult.text}</p>
+				<button type="button" class="tool-button" on:click={() => ($conditionResult = null)}>
+					Close
+				</button>
+			</div>
+		</div>
+	{/if}
+
 	{#if $opts.toastOptions?.enabled !== false}
 		<Toaster
 			position={$opts.toastOptions?.position ?? 'bottom-center'}
@@ -442,8 +544,18 @@
 
 <style>
 	.svelte-fb-root {
-		color: var(--svelte-fb-root-color, #1f2937);
-		background-color: var(--svelte-fb-root-background-color, #ffffff);
+		--sfb-surface: #ffffff;
+		--sfb-surface-alt: #f8fafc;
+		--sfb-text: #1f2937;
+		--sfb-text-muted: #64748b;
+		--sfb-border: #d7dde5;
+		--sfb-accent: #2563eb;
+		--sfb-accent-soft: #eff6ff;
+		--sfb-danger: #b91c1c;
+		--sfb-danger-soft: #fef2f2;
+		--sfb-input-bg: #ffffff;
+		color: var(--svelte-fb-root-color, var(--sfb-text, #1f2937));
+		background-color: var(--svelte-fb-root-background-color, var(--sfb-surface, #ffffff));
 		font-family:
 			-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
 			'Helvetica Neue', sans-serif;
@@ -451,8 +563,58 @@
 		line-height: 1.45;
 	}
 
+	.svelte-fb-root[data-sfb-theme='Dark'] {
+		--sfb-surface: #0f172a;
+		--sfb-surface-alt: #1e293b;
+		--sfb-text: #f8fafc;
+		--sfb-text-muted: #cbd5e1;
+		--sfb-border: #334155;
+		--sfb-accent: #93c5fd;
+		--sfb-accent-soft: #1e3a8a;
+		--sfb-danger: #fca5a5;
+		--sfb-danger-soft: #3f1d1d;
+		--sfb-input-bg: #1e293b;
+		color-scheme: dark;
+	}
+
 	.svelte-fb-root :global(*) {
 		color-scheme: normal;
+	}
+
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(*) {
+		color-scheme: dark;
+	}
+
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color'])),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(select),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(textarea) {
+		background-color: var(--sfb-input-bg, #1e293b);
+		color: var(--sfb-text, #f8fafc);
+		border-color: var(--sfb-border, #475569);
+	}
+
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.propertyPanel),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.tab-properties-panel),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.svelte-fb-mobile-sheet),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.svelte-fb-mobile-dock),
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.wrapper) {
+		background-color: var(--sfb-surface, #0f172a);
+		color: var(--sfb-text, #f8fafc);
+		border-color: var(--sfb-border, #334155);
+	}
+
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.svelte-fb-control:hover) {
+		background-color: #172554;
+		border-color: #475569;
+	}
+
+	.svelte-fb-root[data-sfb-theme='Dark'] :global(.svelte-fb-control.selected) {
+		background-color: #1e3a8a;
+		border-color: #93c5fd;
+	}
+
+	.svelte-fb-root :global(.svelte-fb-result-backdrop) {
+		display: flex;
 	}
 
 	.svelte-fb-root :global(.isDraggingTab) {
@@ -703,6 +865,38 @@
 			z-index: 120;
 			background: rgba(15, 23, 42, 0.35);
 		}
+	}
+
+	.svelte-fb-result-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 200;
+		align-items: center;
+		justify-content: center;
+		padding: 20px;
+		background: rgba(15, 23, 42, 0.55);
+	}
+
+	.svelte-fb-result-card {
+		max-width: 440px;
+		width: 100%;
+		padding: 24px;
+		border: 1px solid var(--sfb-border, #e2e8f0);
+		border-radius: 12px;
+		background: var(--sfb-surface, #ffffff);
+		color: var(--sfb-text, #1f2937);
+		box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+		text-align: center;
+	}
+
+	.svelte-fb-result-card h2 {
+		margin: 0 0 8px;
+		font-size: 20px;
+	}
+
+	.svelte-fb-result-card p {
+		margin: 0 0 18px;
+		white-space: pre-wrap;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

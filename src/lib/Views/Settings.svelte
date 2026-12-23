@@ -138,6 +138,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: black;
+		color: var(--sfb-text, #1f2937);
 	}
 </style>

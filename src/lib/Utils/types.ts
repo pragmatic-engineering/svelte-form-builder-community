@@ -36,7 +36,8 @@ export const FormComponents = [
 	'Signature',
 	'Divider',
 	'Table',
-	'Stars'
+	'Stars',
+	'Section'
 ] as const;
 export type FormComponentsType = (typeof FormComponents)[number];
 
@@ -211,6 +212,45 @@ export interface BuilderOptions {
 	toastOptions?: ToastConfig; //Configures toast notifications (enabled, duration, position, colors, close button)
 	styling?: StyleConfig;
 	conditions?: Condition[];
+	cssVariables?: Record<string, string>;
+	customCss?: string;
+	customClass?: string;
+	conditionActionHandlers?: Record<string, ConditionActionHandler>;
+	fileUploadHandler?: FileUploadHandler;
+	fieldPresets?: FieldPreset[];
+	validatePages?: boolean;
+	onSubmit?: (data: SerializeResult[], event?: SubmitEvent) => void | Promise<void>;
+}
+
+export interface ConditionActionHandlerContext {
+	action: ConditionAction;
+	field?: Field;
+	phase: 'evaluate' | 'undo';
+}
+
+export type ConditionActionHandler = (
+	context: ConditionActionHandlerContext
+) => void | Promise<void>;
+
+export interface FileUploadHandlerContext {
+	field: Field;
+	onProgress?: (percent: number) => void;
+}
+
+export type FileUploadHandler = (
+	file: File,
+	context: FileUploadHandlerContext
+) => unknown | Promise<unknown>;
+
+export type FieldPresetField = Partial<Field> & { componentName: FormComponentsType };
+
+export interface FieldPreset {
+	id: string;
+	label: string;
+	description?: string;
+	icon?: string;
+	keywords?: string[];
+	rows: FieldPresetField[][];
 }
 
 export interface StyleConfig {
@@ -521,9 +561,12 @@ export interface ConditionAction {
 	equation?: string;
 	decimalPlaces?: number;
 	targetObjectName?: string; //Used to specify another object name (like for Copy or Calculation action)
+	callbackName?: string;
+	url?: string;
 }
 
 export interface ConditionActionMessageInfo {
+	title?: string;
 	text: string;
 	duration?: number;
 	type?: 'success' | 'info' | 'error' | 'warning';
@@ -547,5 +590,10 @@ export enum ConditionActionOption {
 	ShowMessage = 11,
 	Clear = 12,
 	Copy = 13,
-	Calculation = 14
+	Calculation = 14,
+	CustomFunction = 15,
+	Redirect = 16,
+	FocusField = 17,
+	Webhook = 18,
+	ShowResult = 19
 }

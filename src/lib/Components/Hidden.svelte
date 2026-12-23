@@ -31,6 +31,7 @@
 			on:pointerleave
 			on:pointerenter
 			bind:value={field.htmlAttributes.value}
+			on:input={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 			on:change={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 			on:change={componentOptions?.events?.onchange}
 			on:input={componentOptions?.events?.oninput}
@@ -47,6 +48,7 @@
 			type="hidden"
 			use:init
 			bind:value={field.htmlAttributes.value}
+			on:input={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 			on:change={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 			on:change={componentOptions?.events?.onchange}
 			on:input={componentOptions?.events?.oninput}

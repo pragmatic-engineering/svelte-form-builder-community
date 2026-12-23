@@ -142,6 +142,21 @@
 			<Header bind:selectedValue={selectedLink} gap="18px" fontSize="13px" links={propertyTabs} />
 
 			<div class="properties background">
+				{#if field.componentName == 'Section'}
+					<div class="section-help" role="note">
+						<strong>How to use Section</strong>
+						<p>
+							A Section groups all rows below it until the next Section. Add or drag fields into
+							those rows to place them inside the section.
+						</p>
+						<p>
+							Change the Label to set the section heading. Collapsible lets users open and close
+							the section in preview and render views. Repeatable lets users add copies. Set Max
+							Repeats to 0 for no limit.
+						</p>
+					</div>
+				{/if}
+
 				<DisplayContentsWrapper showIf={selectedLink == 'General'}>
 					<div class="generalProperties">
 						<PropertyPanelLabel bind:field {guid} />
@@ -213,3 +228,26 @@
 		</div>
 	</StyledSidePanel>
 {/if}
+
+<style>
+	.section-help {
+		margin: 0 0 12px;
+		padding: 10px 12px;
+		border: 1px solid var(--sfb-border, #d7dde5);
+		border-radius: 8px;
+		background: var(--sfb-accent-soft, #eff6ff);
+		color: var(--sfb-text, #1f2937);
+		font-size: 13px;
+		line-height: 1.45;
+	}
+
+	.section-help strong {
+		display: block;
+		margin-bottom: 4px;
+		font-size: 13px;
+	}
+
+	.section-help p {
+		margin: 4px 0 0;
+	}
+</style>

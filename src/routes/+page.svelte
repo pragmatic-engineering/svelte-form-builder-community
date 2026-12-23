@@ -400,7 +400,6 @@
 		componentOptions: [
 			{
 				componentName: 'Text',
-				categories: ['Input'],
 				keywords: ['Text'],
 				events: {
 					onkeyup: (e: Event) => {

@@ -12,6 +12,8 @@
 		<Svelecte
 			options={selectedFieldInfo.field.choiceConfiguration?.choices}
 			bind:value={selectedChoiceValue}
+			labelField="label"
+			valueField="value"
 		/>
 	{/key}
 {/if}

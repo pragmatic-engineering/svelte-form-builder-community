@@ -47,7 +47,7 @@ export const defaultHTMLAttributes: Partial<
 	Paragraph: {},
 	Password: { ...commonHtmlAttributes },
 	Color: {},
-	'File Upload': { ...commonHtmlAttributes, multiple: false },
+	'File Upload': { ...commonHtmlAttributes, multiple: false, accept: '' },
 	Progress: { value: null, max: null },
 	Meter: { value: null, max: null, min: null, low: null, high: null, optimum: null },
 	Audio: { src: '' },
@@ -58,7 +58,8 @@ export const defaultHTMLAttributes: Partial<
 	Signature: { required: false },
 	Divider: {},
 	Table: {},
-	Stars: { ...commonHtmlAttributes }
+	Stars: { ...commonHtmlAttributes },
+	Section: {}
 };
 
 export const defaultDataAttributes: Partial<Record<FormComponentsType, CustomDataAttribute[]>> = {
@@ -235,6 +236,56 @@ export const defaultDataAttributes: Partial<Record<FormComponentsType, CustomDat
 			valueType: 'boolean'
 		}
 	],
+	Section: [
+		{
+			label: 'Collapsible',
+			name: 'collapsible',
+			tab: 'Section',
+			value: true,
+			valueType: 'boolean'
+		},
+		{
+			label: 'Collapsed by Default',
+			name: 'collapsed',
+			tab: 'Section',
+			value: false,
+			valueType: 'boolean'
+		},
+		{
+			label: 'Repeatable',
+			name: 'repeatable',
+			tab: 'Section',
+			value: false,
+			valueType: 'boolean'
+		},
+		{
+			label: 'Repeat Label',
+			name: 'repeatLabel',
+			tab: 'Section',
+			value: 'Item',
+			valueType: 'string'
+		},
+		{
+			label: 'Max Repeats',
+			name: 'maxItems',
+			tab: 'Section',
+			value: 0,
+			valueType: 'number'
+		}
+	],
+	'File Upload': [
+		{
+			label: 'Max File Size (MB)',
+			name: 'maxFileSizeMB',
+			value: null,
+			valueType: 'number'
+		},
+		{
+			label: 'Allowed File Types',
+			name: 'allowedFileTypes',
+			value: ''
+		}
+	],
 	Stars: [
 		{
 			label: 'Star Count',
@@ -313,7 +364,8 @@ export const defaultDisabledHTMLAttributes: Partial<
 	Signature: ['value'],
 	Divider: [...commonDisabledAttributes],
 	Table: [...commonDisabledAttributes],
-	Stars: [...commonDisabledAttributes]
+	Stars: [...commonDisabledAttributes],
+	Section: [...commonDisabledAttributes]
 };
 
 export const defaultCategories: Partial<Record<FormComponentsType, string[]>> = {
@@ -355,7 +407,8 @@ export const defaultCategories: Partial<Record<FormComponentsType, string[]>> = 
 	Video: ['Media'],
 	Audio: ['Media'],
 	Picture: ['Media'],
-	Link: ['Media']
+	Link: ['Media'],
+	Section: ['Section']
 };
 
 export const defaultKeywords: Partial<Record<FormComponentsType, string[]>> = {
@@ -375,7 +428,8 @@ export const defaultKeywords: Partial<Record<FormComponentsType, string[]>> = {
 	Signature: ['draw', 'sign'],
 	Number: ['value', 'numeric'],
 	Link: ['url', 'website', 'anchor'],
-	Divider: ['spacer', 'area', 'whitespace']
+	Divider: ['spacer', 'area', 'whitespace'],
+	Section: ['group', 'repeat', 'collapse', 'page']
 };
 
 export const defaultDisableStandardHTMLValidityCheck: Partial<Record<FormComponentsType, boolean>> =
@@ -397,7 +451,8 @@ export const defaultDisableStandardHTMLValidityCheck: Partial<Record<FormCompone
 		AutoComplete: true,
 		Meter: true,
 		Picture: true,
-		Range: true
+		Range: true,
+		Section: true
 	};
 
 export const defaultHasChoices: Partial<Record<FormComponentsType, boolean>> = {
@@ -412,7 +467,8 @@ export const defaultNoTooltipProperties: Partial<Record<FormComponentsType, bool
 	Divider: true,
 	Header: true,
 	Hidden: true,
-	Paragraph: true
+	Paragraph: true,
+	Section: true
 };
 
 export const defaultIcons: Record<FormComponentsType, string> = {
@@ -513,6 +569,10 @@ export const defaultIcons: Record<FormComponentsType, string> = {
 </svg>`,
 	Table: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-table" viewBox="0 0 16 16">
 <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm15 2h-4v3h4V4zm0 4h-4v3h4V8zm0 4h-4v3h3a1 1 0 0 0 1-1v-2zm-5 3v-3H6v3h4zm-5 0v-3H1v2a1 1 0 0 0 1 1h3zm-4-4h4V8H1v3zm0-4h4V4H1v3zm5-3v3h4V4H6zm4 4H6v3h4V8z"/>
+</svg>`,
+	Section: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-collection" viewBox="0 0 16 16">
+<path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11zm0 3a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11zm0 3a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11zm0 3a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11z"/>
+<path d="M2 2a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2zm1 0v12h10V2H3z"/>
 </svg>`,
 	'Text Area': `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-textarea" viewBox="0 0 16 16">
 <path d="M1.5 2.5A1.5 1.5 0 0 1 3 1h10a1.5 1.5 0 0 1 1.5 1.5v3.563a2 2 0 0 1 0 3.874V13.5A1.5 1.5 0 0 1 13 15H3a1.5 1.5 0 0 1-1.5-1.5V9.937a2 2 0 0 1 0-3.874V2.5zm1 3.563a2 2 0 0 1 0 3.874V13.5a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V9.937a2 2 0 0 1 0-3.874V2.5A.5.5 0 0 0 13 2H3a.5.5 0 0 0-.5.5v3.563zM2 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm12 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>

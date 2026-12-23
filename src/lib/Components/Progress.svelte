@@ -34,6 +34,8 @@
 		on:invalid
 		on:change={componentOptions?.events?.onchange}
 		on:input={componentOptions?.events?.oninput}
+		on:input={(e) => $conditionManager.EvaluateFieldValue(e, field)}
+		on:change={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 		on:blur={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 		on:blur={componentOptions?.events?.onblur}
 		on:focus={componentOptions?.events?.onfocus}

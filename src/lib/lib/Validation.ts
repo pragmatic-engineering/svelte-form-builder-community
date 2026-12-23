@@ -1,8 +1,9 @@
 import { get } from 'svelte/store';
 
-import type { ValidationError, ValidationResult, FieldInfo } from '#lib/Utils/types';
+import type { ValidationError, ValidationResult, FieldInfo, FormTab } from '#lib/Utils/types';
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
-import { componentInstances } from '#lib/Utils/store';
+import { componentInstances, mainDefinition } from '#lib/Utils/store';
+import { isFieldInHiddenOrCollapsedSection } from '#lib/lib/SectionUtils';
 
 export function validateDefinitions() {
 	const results: ValidationError[] = [];
@@ -27,9 +28,10 @@ export function validateDefinitions() {
 	return results;
 }
 
-export function validateUserInputs() {
+export function validateUserInputs(tab?: FormTab) {
 	const results: ValidationError[] = [];
 	const instances = get(componentInstances);
+	const definitions = get(mainDefinition);
 
 	for (const id in instances) {
 		const componentInstance = instances[id];
@@ -38,6 +40,19 @@ export function validateUserInputs() {
 		}
 
 		const fieldInfo = DefinitionManager.getFieldInfo({ id: id });
+		if (!fieldInfo) {
+			continue;
+		}
+		if (tab && fieldInfo.tab?.id !== tab.id) {
+			continue;
+		}
+		if (fieldInfo.field.hidden) {
+			continue;
+		}
+		const definition = definitions.find((item) => item.tab?.id === fieldInfo.tab?.id);
+		if (definition && isFieldInHiddenOrCollapsedSection(definition, id)) {
+			continue;
+		}
 
 		//Do standard HTML validity check
 		if (

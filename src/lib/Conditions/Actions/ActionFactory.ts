@@ -3,17 +3,22 @@ import { ActivateTab } from '#lib/Conditions/Actions/ActivateTab';
 import { Calculation } from '#lib/Conditions/Actions/Calculation/Calculation';
 import { Clear } from '#lib/Conditions/Actions/Clear';
 import { Copy } from '#lib/Conditions/Actions/Copy';
+import { CustomFunction } from '#lib/Conditions/Actions/CustomFunction';
 import { Disable } from '#lib/Conditions/Actions/Disable';
 import { Enable } from '#lib/Conditions/Actions/Enable';
+import { FocusField } from '#lib/Conditions/Actions/FocusField';
 import { Hide } from '#lib/Conditions/Actions/Hide';
 import { HideTab } from '#lib/Conditions/Actions/HideTab';
 import { None } from '#lib/Conditions/Actions/None';
+import { Redirect } from '#lib/Conditions/Actions/Redirect';
 import { Require } from '#lib/Conditions/Actions/Require';
 import { Show } from '#lib/Conditions/Actions/Show';
 import { ShowMessage } from '#lib/Conditions/Actions/ShowMessage';
+import { ShowResult } from '#lib/Conditions/Actions/ShowResult';
 import { ShowTab } from '#lib/Conditions/Actions/ShowTab';
 import { SkipToField } from '#lib/Conditions/Actions/SkipToField';
 import { UnRequire } from '#lib/Conditions/Actions/UnRequire';
+import { Webhook } from '#lib/Conditions/Actions/Webhook';
 import type { ActionEvaluationBundle } from '#lib/Conditions/UI/ConditionUITypes';
 import { ConditionActionOption } from '#lib/Utils/types';
 
@@ -34,7 +39,12 @@ export class ActionFactory {
 			[ConditionActionOption.ShowMessage]: new ShowMessage(bundle),
 			[ConditionActionOption.Clear]: new Clear(bundle),
 			[ConditionActionOption.Copy]: new Copy(bundle),
-			[ConditionActionOption.Calculation]: new Calculation(bundle)
+			[ConditionActionOption.Calculation]: new Calculation(bundle),
+			[ConditionActionOption.CustomFunction]: new CustomFunction(bundle),
+			[ConditionActionOption.Redirect]: new Redirect(bundle),
+			[ConditionActionOption.FocusField]: new FocusField(bundle),
+			[ConditionActionOption.Webhook]: new Webhook(bundle),
+			[ConditionActionOption.ShowResult]: new ShowResult(bundle)
 		};
 
 		if (bundle.action) {

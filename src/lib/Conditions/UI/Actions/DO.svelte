@@ -12,4 +12,9 @@
 </script>
 
 <b>DO</b>
-<Svelecte options={actionOptions} bind:value={selectedDOAction} valueField="value" />
+<Svelecte
+	options={actionOptions}
+	bind:value={selectedDOAction}
+	labelField="text"
+	valueField="value"
+/>

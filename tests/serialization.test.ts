@@ -7,6 +7,7 @@ import { DefinitionManager } from '#lib/lib/DefinitionManager';
 import {
 	componentInstances,
 	conditionManager,
+	fieldRenderVersions,
 	importedComponents,
 	mainDefinition,
 	opts,
@@ -46,6 +47,7 @@ beforeEach(() => {
 	mainDefinition.set([]);
 	componentInstances.set({});
 	conditionManager.set({ conditions: [] } as never);
+	fieldRenderVersions.set({});
 	importedComponents.set([]);
 	opts.set({ activeTabOrderValue: 1 } as never);
 	selectedField.set(null);
@@ -254,14 +256,13 @@ describe('RenderManager field data helpers and reset', () => {
 		mainDefinition.set(singleTab([customField, plainField]));
 		const customGetUserData = vi.fn().mockReturnValue('custom-value');
 		const customSetUserData = vi.fn();
-		const plainSet = vi.fn();
 		componentInstances.set({
 			custom: {
 				$set: vi.fn(),
 				customGetUserData,
 				customSetUserData
 			},
-			plain: { $set: plainSet }
+			plain: {}
 		} as never);
 
 		expect(await RenderManager.getFieldUserData(customField)).toBe('custom-value');
@@ -271,7 +272,7 @@ describe('RenderManager field data helpers and reset', () => {
 
 		RenderManager.setFieldUserData(plainField, 'next-plain');
 		expect(plainField.htmlAttributes.value).toBe('next-plain');
-		expect(plainSet).toHaveBeenCalledWith({ field: plainField });
+		expect(get(fieldRenderVersions).plain).toBe(1);
 	});
 
 	it('does not throw when a field has no mounted component instance', () => {

@@ -344,6 +344,21 @@ export const allComponentsFormDefinition: FormDefinition[] = [
 						htmlAttributes: { value: '<p>Paragraph content</p>' }
 					})
 				]
+			},
+			{
+				rowID: 5,
+				fields: [
+					makeField('Section', 'section-1', {
+						label: 'Section',
+						dataAttributes: [
+							{ name: 'collapsible', value: true },
+							{ name: 'collapsed', value: false },
+							{ name: 'repeatable', value: false },
+							{ name: 'repeatLabel', value: 'Item' },
+							{ name: 'maxItems', value: 0 }
+						]
+					})
+				]
 			}
 		]
 	}

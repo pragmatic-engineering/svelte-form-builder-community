@@ -14,11 +14,13 @@
 	const defaultSrc = 'https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.2.0/tinymce.min.js';
 
 	// tinymce-svelte uses a bindable value with a fallback, so never bind undefined.
-	let editorValue: string = typeof field.htmlAttributes.value === 'string' ? field.htmlAttributes.value : '';
+	let editorValue: string =
+		typeof field.htmlAttributes.value === 'string' ? field.htmlAttributes.value : '';
 	let lastSyncedValue = editorValue;
 
 	$: {
-		const incoming = typeof field.htmlAttributes.value === 'string' ? field.htmlAttributes.value : '';
+		const incoming =
+			typeof field.htmlAttributes.value === 'string' ? field.htmlAttributes.value : '';
 		if (incoming !== lastSyncedValue) {
 			editorValue = incoming;
 			lastSyncedValue = incoming;
@@ -29,6 +31,7 @@
 		if (editorValue !== lastSyncedValue) {
 			lastSyncedValue = editorValue;
 			field.htmlAttributes.value = editorValue;
+			$conditionManager.EvaluateFieldValue(undefined, field);
 		}
 	}
 

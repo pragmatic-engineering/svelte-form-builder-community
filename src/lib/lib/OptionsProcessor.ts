@@ -1,9 +1,20 @@
 import {
+	allFields,
+	collapsedSections,
+	componentInstances,
 	componentsLoaded,
+	conditionManager,
+	conditionResult,
+	fieldRenderVersions,
 	importedComponents,
 	mainDefinition,
+	mobilePanel,
 	opts,
+	propertyField,
 	reloadConditions,
+	selectedField,
+	showPropertyPanel,
+	tabPropertiesOpen,
 	view
 } from '#lib/Utils/store';
 import { get } from 'svelte/store';
@@ -11,6 +22,7 @@ import { TabManager } from '#lib/Tabs/TabManager';
 import merge from 'lodash.merge';
 import cloneDeep from 'lodash.clonedeep';
 
+import { ConditionManager } from '#lib/lib/ConditionManager';
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
 import {
 	defaultHTMLAttributes,
@@ -18,10 +30,11 @@ import {
 	defaultDisableStandardHTMLValidityCheck,
 	defaultHasChoices,
 	defaultNoTooltipProperties,
-	defaultDisabledHTMLAttributes
+	defaultDisabledHTMLAttributes,
+	GetComponentSelectionMetaData
 } from '#lib/lib/DefaultAttributeMap';
 
-import type { BuilderOptions, ComponentOptions } from '#lib/Utils/types';
+import type { BuilderOptions, ComponentOptions, Field } from '#lib/Utils/types';
 import { ThemeMap } from '#lib/Utils/Misc/Theme';
 import type { FormComponentsType, FormDefinition, FormTab } from '#lib/Utils/types';
 import { DynamicImportMap } from '#lib/Utils/Misc/flavor';
@@ -71,14 +84,25 @@ export class OptionsProcessor {
 		view.set(options.view ?? 'build');
 	}
 
+	private ResetBuilderUIState() {
+		selectedField.set(null);
+		propertyField.set({} as Field);
+		showPropertyPanel.set(false);
+		mobilePanel.set(null);
+		tabPropertiesOpen.set(false);
+		conditionResult.set(null);
+		collapsedSections.set({});
+	}
+
 	async init() {
-		if (get(componentsLoaded)) {
-			console.log(`Don't reload me Svelte!`);
-			return;
-		}
+		this.ResetBuilderUIState();
+		allFields.set([]);
+		componentInstances.set({});
+		fieldRenderVersions.set({});
 
 		await this.InitialComponentLoad();
 		await this.ProcessFormDefinition();
+		this.EnsureActiveTab();
 
 		componentsLoaded.set(true);
 	}
@@ -122,6 +146,11 @@ export class OptionsProcessor {
 			};
 
 			importedComponents.update((componentMap) => [...componentMap, componentImport]);
+
+			//Preserve each component's selection metadata for theme and palette use.
+			if (!componentOptions.icon) {
+				componentOptions.icon = GetComponentSelectionMetaData(componentName).icon;
+			}
 
 			if (this.opts.builderAPIEvents?.onComponentImported) {
 				this.opts.builderAPIEvents?.onComponentImported.call(this, componentImport);
@@ -258,9 +287,25 @@ export class OptionsProcessor {
 		}
 
 		mainDefinition.set(this.opts.formDefinition);
+		conditionManager.set(new ConditionManager());
+	}
+
+	private EnsureActiveTab() {
+		const currentOptions = get(opts);
+		const definitions = get(mainDefinition);
+		const hasActiveTab = definitions.some(
+			(item) => item.tab?.tabOrder == currentOptions.activeTabOrderValue
+		);
+		if (!hasActiveTab) {
+			const nextOrder = definitions.find((item) => item.tab)?.tab?.tabOrder ?? 1;
+			opts.update((current) => ({ ...current, activeTabOrderValue: nextOrder }));
+			this.opts = get(opts);
+		}
 	}
 
 	public async ReLoadDefinition(definition: BuilderOptions) {
+		this.ResetBuilderUIState();
+
 		const currentOptions = get(opts);
 		const previousConditions = currentOptions.conditions;
 		const importedDefinition = Array.isArray(definition?.formDefinition)
@@ -274,28 +319,13 @@ export class OptionsProcessor {
 		currentOptions.conditions = importedConditions;
 		// Keep the processor on the current store object; settings updates can replace it.
 		this.opts = currentOptions;
+
+		await this.InitialComponentLoad();
+		await this.ProcessFormDefinition();
+		this.EnsureActiveTab();
+
 		if (importedConditions?.length || previousConditions?.length) {
 			reloadConditions.set(true);
-		}
-
-		// Load any components referenced by the imported definition before applying defaults.
-		for (const formDefinition of importedDefinition) {
-			for (const row of formDefinition.rows ?? []) {
-				for (const field of row.fields ?? []) {
-					await this.ImportComponent(field.componentName);
-				}
-			}
-		}
-
-		await this.ProcessFormDefinition();
-
-		const definitions = get(mainDefinition);
-		const hasActiveTab = definitions.some(
-			(item) => item.tab?.tabOrder == currentOptions.activeTabOrderValue
-		);
-		if (!hasActiveTab) {
-			const nextOrder = definitions.find((item) => item.tab)?.tab?.tabOrder ?? 1;
-			opts.update((current) => ({ ...current, activeTabOrderValue: nextOrder }));
 		}
 	}
 

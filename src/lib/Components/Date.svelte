@@ -24,6 +24,8 @@
 		on:pointerleave
 		on:pointerenter
 		on:invalid
+		on:input={(e) => $conditionManager.EvaluateFieldValue(e, field)}
+		on:change={(e) => $conditionManager.EvaluateFieldValue(e, field)}
 		on:change={componentOptions?.events?.onchange}
 		on:input={componentOptions?.events?.oninput}
 		on:blur={(e) => $conditionManager.EvaluateFieldValue(e, field)}

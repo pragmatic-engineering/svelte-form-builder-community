@@ -27,5 +27,5 @@
 
 {#key $mainDefinition}
 	<b>{label}</b>
-	<Svelecte {options} bind:value={selectedValues} {multiple} />
+	<Svelecte {options} bind:value={selectedValues} {multiple} labelField="text" valueField="value" />
 {/key}

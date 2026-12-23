@@ -159,6 +159,7 @@
 						bind:value={otherValue}
 						on:change={componentOptions?.events?.onchange}
 						on:input={componentOptions?.events?.oninput}
+						on:input={triggerConditionChange}
 						on:change={triggerConditionChange}
 						on:blur={componentOptions?.events?.onblur}
 						on:focus={componentOptions?.events?.onfocus}

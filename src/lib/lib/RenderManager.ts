@@ -1,5 +1,5 @@
 import { DefinitionManager } from '#lib/lib/DefinitionManager';
-import { componentInstances } from '#lib/Utils/store';
+import { componentInstances, notifyFieldChanged } from '#lib/Utils/store';
 import type { Field, SerializeResult } from '#lib/Utils/types';
 import { get } from 'svelte/store';
 
@@ -70,7 +70,7 @@ export class RenderManager {
 			component.customSetUserData(value);
 		} else {
 			field.htmlAttributes.value = value;
-			component?.$set({ field: field });
+			notifyFieldChanged(field);
 		}
 	}
 }

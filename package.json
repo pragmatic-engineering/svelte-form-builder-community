@@ -1,6 +1,6 @@
 {
 	"name": "@pragmatic-engineering/svelte-form-builder-community",
-	"version": "2.0.3",
+	"version": "2.1.0",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
@@ -9,8 +9,9 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "svelte-kit sync && svelte-package",
-		"test": "vitest run",
+		"test": "npm run test:unit && npm run test:production",
 		"test:unit": "vitest run",
+		"test:production": "npm run build && vitest run --config vitest.production.config.ts",
 		"test:watch": "vitest",
 		"sk-publish": "npm publish",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

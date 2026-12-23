@@ -120,7 +120,7 @@
 		padding: 3px 4px;
 		border: 1px solid #d7dde5;
 		border-radius: 8px;
-		background: #ffffff;
+		background: var(--sfb-surface, #ffffff);
 		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 	}
 

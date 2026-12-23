@@ -45,7 +45,22 @@ export const componentsLoaded = writable(false);
 
 export const componentInstances = writable({} as Record<string, SvelteFBComponent>);
 
+export const fieldRenderVersions = writable({} as Record<string, number>);
+
+export function notifyFieldChanged(field?: Field) {
+	const fieldId = field?.htmlAttributes?.id;
+	if (!fieldId) {
+		return;
+	}
+
+	fieldRenderVersions.update((versions) => ({
+		...versions,
+		[fieldId]: (versions[fieldId] ?? 0) + 1
+	}));
+}
+
 export const optionsProcessorStore = writable({} as OptionsProcessor);
+export const builderMountCount = writable(0);
 
 export const formMounted = writable(false);
 
@@ -59,3 +74,10 @@ export const allFormsMounted = derived(
 
 export const conditionManager = writable({} as ConditionManager);
 export const reloadConditions = writable(false);
+
+export const collapsedSections = writable({} as Record<string, boolean>);
+export const conditionResult = writable<{
+	title?: string;
+	text: string;
+	type?: 'success' | 'info' | 'error' | 'warning';
+} | null>(null);

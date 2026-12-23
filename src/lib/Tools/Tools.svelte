@@ -95,8 +95,9 @@
 		min-width: 0;
 		max-width: 100%;
 		box-sizing: border-box;
-		border-bottom: 1px solid #e2e8f0;
-		background: #ffffff;
+		border-bottom: 1px solid var(--sfb-border, #e2e8f0);
+		background: var(--sfb-surface, #ffffff);
+		color: var(--sfb-text, #1f2937);
 	}
 
 	.sidebar {

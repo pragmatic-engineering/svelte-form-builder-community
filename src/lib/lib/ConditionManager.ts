@@ -8,6 +8,7 @@ import {
 	actionsToSkipOnInitialLoad
 } from '#lib/Conditions/UI/ConditionUITypes';
 import { allFields, opts, rendering } from '#lib/Utils/store';
+import { DefinitionManager } from '#lib/lib/DefinitionManager';
 import {
 	ConditionMatchOn,
 	type Field,
@@ -41,9 +42,9 @@ export class ConditionManager {
 			for (const condition of conditions) {
 				for (const terms of condition.terms) {
 					if (terms.fieldName) {
-						terms.field = get(allFields).find(
-							(x) => x.htmlAttributes?.name == terms.fieldName
-						);
+						terms.field =
+							get(allFields).find((x) => x.htmlAttributes?.name == terms.fieldName) ??
+							DefinitionManager.getFieldInfo({ name: terms.fieldName })?.field;
 					}
 				}
 			}

@@ -43,6 +43,11 @@
 {#if stateOptions.length > 0}
 	<!-- <DisplayContentsWrapper showIf={stateOptions.length > 0}> -->
 	<b>STATE</b>
-	<Svelecte options={stateOptions} bind:value={selectedState} />
+	<Svelecte
+		options={stateOptions}
+		bind:value={selectedState}
+		labelField="text"
+		valueField="value"
+	/>
 	<!-- </DisplayContentsWrapper> -->
 {/if}

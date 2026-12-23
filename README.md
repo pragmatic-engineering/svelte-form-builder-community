@@ -1,6 +1,6 @@
 # Svelte Form Builder
 
-Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library for Svelte 5. It includes 28 standard components, 5 advanced components, Condition Management, and a fully typed TypeScript API. It is open source under the [MIT license](https://svelte-form-builder-docs.vercel.app/en/license/mit).
+Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library for Svelte 5. It includes 29 standard components, 5 advanced components, Condition Management, and a fully typed TypeScript API. It is open source under the [MIT license](https://svelte-form-builder-docs.vercel.app/en/license/mit).
 
 ## Key capabilities
 
@@ -12,7 +12,9 @@ Svelte Form Builder is a no-code/low-code, drag-and-drop form builder library fo
 - Build responsive forms for desktop and mobile.
 - Use TypeScript type definitions with Svelte 5.
 - Add advanced inputs with AutoComplete, Matrix, Rich Text, Signature Pad, and Table components.
-- Build dynamic forms and workflows with Conditions based on reusable Terms and Actions.
+- Build dynamic forms and workflows with Conditions based on reusable Terms and Actions, including redirects, focus, webhooks, custom callbacks, and result screens.
+- Group related fields with collapsible, repeatable Sections, and insert built-in or custom field presets.
+- Upload files with drag and drop, validation, progress, and custom upload handlers.
 
 ## Installation
 
@@ -24,12 +26,12 @@ npm install @pragmatic-engineering/svelte-form-builder-community
 
 ```svelte
 <script lang="ts">
-  import { FormBuilder } from "@pragmatic-engineering/svelte-form-builder-community";
-  import type { BuilderOptions } from "@pragmatic-engineering/svelte-form-builder-community";
+	import { FormBuilder } from '@pragmatic-engineering/svelte-form-builder-community';
+	import type { BuilderOptions } from '@pragmatic-engineering/svelte-form-builder-community';
 
-  let options: Partial<BuilderOptions> = {
-    formDefinition: []
-  };
+	let options: Partial<BuilderOptions> = {
+		formDefinition: []
+	};
 </script>
 
 <FormBuilder {options} />
@@ -37,9 +39,44 @@ npm install @pragmatic-engineering/svelte-form-builder-community
 
 The builder runs in the browser. In SvelteKit, render it on the client or load it after mount when the page cannot run browser-only code during server rendering.
 
+## Loading and reloading form definitions
+
+Each new `<FormBuilder>` mount loads its own `formDefinition`. A second mount does not reuse the definition of the first mount.
+
+To change the form without remounting, use `reloadFormDefinition()`:
+
+```svelte
+<script lang="ts">
+	import {
+		FormBuilder,
+		reloadFormDefinition
+	} from '@pragmatic-engineering/svelte-form-builder-community';
+	import type {
+		BuilderOptions,
+		FormDefinition
+	} from '@pragmatic-engineering/svelte-form-builder-community';
+
+	let options: Partial<BuilderOptions> = {
+		formDefinition: []
+	};
+	let nextDefinition: FormDefinition[] = [];
+
+	async function loadAnotherForm() {
+		await reloadFormDefinition(nextDefinition);
+	}
+</script>
+
+<FormBuilder {options} />
+```
+
+`reloadFormDefinition()` accepts a `FormDefinition[]`, or an object with `formDefinition` and optional `conditions`.
+
+- Mount a `FormBuilder` before you call `reloadFormDefinition()`.
+- Keep only one builder active at a time. Builder state is shared between active instances.
+
 ## Components
 
-### 28 standard components
+### 29 standard components
 
 - Audio
 - Button
@@ -62,6 +99,7 @@ The builder runs in the browser. In SvelteKit, render it on the client or load i
 - Progress
 - Radio Group
 - Range
+- Section
 - Select
 - Star
 - Text

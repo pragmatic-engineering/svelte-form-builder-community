@@ -37,4 +37,9 @@
 <input type="text" class="input" bind:value={message.backgroundColor} />
 
 <b>TYPE</b>
-<Svelecte options={messageTypes} bind:value={message.type} />
+<Svelecte
+	options={messageTypes}
+	bind:value={message.type}
+	labelField="text"
+	valueField="value"
+/>

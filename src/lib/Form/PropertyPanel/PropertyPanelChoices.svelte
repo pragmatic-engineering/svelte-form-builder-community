@@ -254,7 +254,7 @@
 		padding: 0;
 		border: 1px solid #fecaca;
 		border-radius: 7px;
-		background: #ffffff;
+		background: var(--sfb-surface, #ffffff);
 		cursor: pointer;
 	}
 

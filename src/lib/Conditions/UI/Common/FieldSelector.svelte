@@ -11,6 +11,7 @@
 	export let label: string = 'FIELD';
 	export let placeholder = 'Select';
 	export let closeAfterSelect: boolean = false;
+	export let includeDisplayFields: boolean = false;
 	export let onChange: ((event: any) => void) | undefined = undefined;
 
 	const dispatch = createEventDispatcher();
@@ -28,8 +29,9 @@
 
 				for (const rows of definition.rows) {
 					for (const field of rows.fields) {
-						//Only show Components that would have some type of input. For example, we would exclude Header and Paragraph
-						if (!validConditionComponents.includes(field.componentName)) {
+						//Sources and most actions only use components that can hold a value.
+						//Show/Hide actions can also target display fields such as Header and Section.
+						if (!includeDisplayFields && !validConditionComponents.includes(field.componentName)) {
 							continue;
 						}
 
@@ -72,6 +74,8 @@
 		{options}
 		groupLabelField="groupHeader"
 		groupItemsField="items"
+		labelField="text"
+		valueField="value"
 		bind:value={selectedValues}
 		{placeholder}
 		onChange={(event: any) => {

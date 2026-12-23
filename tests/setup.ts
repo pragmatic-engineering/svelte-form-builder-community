@@ -31,6 +31,10 @@ if (!Element.prototype.scrollIntoView) {
 	Element.prototype.scrollIntoView = vi.fn();
 }
 
+if (!Element.prototype.getAnimations) {
+	Element.prototype.getAnimations = () => [];
+}
+
 if (!Element.prototype.animate) {
 	Element.prototype.animate = vi.fn().mockReturnValue({
 		finished: Promise.resolve(),

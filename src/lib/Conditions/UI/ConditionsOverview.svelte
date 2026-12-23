@@ -152,6 +152,12 @@
 								TAB {action.objectNames}
 							{:else if action.action == ConditionActionOption.ShowMessage}
 								{action.message?.text}
+							{:else if action.action == ConditionActionOption.ShowResult}
+								{action.message?.title || action.message?.text}
+							{:else if action.action == ConditionActionOption.CustomFunction}
+								{action.callbackName}
+							{:else if action.action == ConditionActionOption.Redirect || action.action == ConditionActionOption.Webhook}
+								{action.url}
 							{:else if action.action == ConditionActionOption.Calculation}
 								for {action.targetObjectName}
 							{:else if action.action == ConditionActionOption.Copy}

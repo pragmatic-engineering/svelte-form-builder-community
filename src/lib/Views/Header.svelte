@@ -85,7 +85,7 @@
 		border: 0;
 		border-radius: 7px;
 		background: transparent;
-		color: #475569;
+		color: var(--sfb-text-muted, #475569);
 		font: inherit;
 		letter-spacing: inherit;
 		text-transform: inherit;
@@ -94,8 +94,8 @@
 	}
 
 	.header-link:hover {
-		background: rgba(15, 23, 42, 0.06);
-		color: #0f172a;
+		background: var(--sfb-surface-alt, rgba(15, 23, 42, 0.06));
+		color: var(--sfb-text, #0f172a);
 	}
 
 	.header-link:focus-visible {
@@ -104,9 +104,9 @@
 	}
 
 	.header-active {
-		color: #1d4ed8;
-		background: rgba(37, 99, 235, 0.1);
-		box-shadow: inset 0 -2px 0 #2563eb;
+		color: var(--sfb-accent, #1d4ed8);
+		background: var(--sfb-accent-soft, rgba(37, 99, 235, 0.1));
+		box-shadow: inset 0 -2px 0 var(--sfb-accent, #2563eb);
 	}
 
 	@media (max-width: 900px) {

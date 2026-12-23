@@ -13,7 +13,8 @@
 		rendering,
 		formMounted,
 		numFormsMounted,
-		selectedField
+		selectedField,
+		fieldRenderVersions
 	} from '#lib/Utils/store';
 	import LeftRightDropTarget from '#lib/Form/DragNDrop/LeftRight.svelte';
 	import TopBottomDropTarget from '#lib/Form/DragNDrop/TopBottom.svelte';
@@ -22,11 +23,12 @@
 	import FieldQuickMenu from '#lib/Form/QuickMenu/QuickMenu.svelte';
 	import { QuickMenuUtils } from '#lib/Form/QuickMenu/QuickMenuUtils';
 	import { DefinitionManager } from '#lib/lib/DefinitionManager';
-		import { CScope, scrollTo } from '#lib/Utils/Utils';
+	import { CScope, scrollTo } from '#lib/Utils/Utils';
 	import Icon from '#lib/Utils/MiscComponents/Icon.svelte';
 	import { TabManager } from '#lib/Tabs/TabManager';
 	import { toast } from '#lib/toast';
 	import { onDestroy, onMount } from 'svelte';
+	import SectionRows from '#lib/Views/SectionRows.svelte';
 
 	onMount(() => {
 		if ($opts.builderAPIEvents?.onFormMounted) {
@@ -157,12 +159,17 @@
 		window.removeEventListener('pointercancel', cancelTouchDrag);
 	}
 
-	onDestroy(cleanupTouchDrag);
+	onDestroy(() => {
+		cleanupTouchDrag();
+		numFormsMounted.update((count) => Math.max(0, count - 1));
+	});
 </script>
 
 {#if $view == 'build' || $rendering}
 	<div in:fade|global style="flex-grow: 2;">
-		{#if rows.length > 0}
+		{#if $rendering}
+			<SectionRows {definition} {tab} />
+		{:else if rows.length > 0}
 			{#each [...rows] as row, rowIndex}
 				<!-- Top Dropzone -->
 				{#if DnD.showTopBottomDropzone(isDragging, dropTargetRowIndex, rowIndex, $isComponentSelectionDragging)}
@@ -173,10 +180,10 @@
 					<div
 						class={CScope('row')}
 						id={row.rowID.toString()}
-														in:fade={{ duration: 120 }}
-								style:justify-content={justifyContent}
-							>
-								{#each row.fields as field, fieldIndex (field.htmlAttributes.id)}
+						in:fade={{ duration: 120 }}
+						style:justify-content={justifyContent}
+					>
+						{#each row.fields as field, fieldIndex (field.htmlAttributes.id)}
 							{@const componentImport = DefinitionManager.getFieldComponent(field)}
 							{syncDefaultValue(field)}
 							{#if componentImport}
@@ -189,68 +196,71 @@
 
 								<!-- Component Wrapper -->
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
-								<div
-									in:fade|global={{ duration: 120 }}
-									class="{CScope('control')} col"
-									class:selected={$selectedField?.htmlAttributes?.id === field.htmlAttributes.id}
-									class:touch-dragging={touchDrag?.sourceId === field.htmlAttributes.id}
-									class:drop-before={touchDrag?.targetId === field.htmlAttributes.id &&
-										touchDrag?.position === 'before'}
-									class:drop-after={touchDrag?.targetId === field.htmlAttributes.id &&
-										touchDrag?.position === 'after'}
-									data-sfb-field-id={field.htmlAttributes.id}
-									style:justify-content={justifyContent}
-									draggable={$view == 'build' &&
-										!$opts.disableDragNDropComponents &&
-										!pointerInsideComponent}
-									on:click={() => $view == 'build' && QuickMenuUtils.selectField(field)}
-									on:pointerover={(e) =>
-										$view == 'build' && !$isDraggingStore && QuickMenuUtils.pointerOver(e, field)}
-									on:pointerleave={(e) =>
-										!pointerInsideComponent && QuickMenuUtils.pointerLeave(e, field)}
-									on:dragstart={(e) =>
-										$view == 'build' && DnD.componentDragStart(e, field, rowIndex, fieldIndex)}
-									on:dragenter={(e) =>
-										$view == 'build' && DnD.componentDragEnter(e, field, rowIndex)}
-									on:dragover={(e) => $view == 'build' && DnD.componentDragOver(e, field)}
-									on:dragend={(e) => $view == 'build' && DnD.componentDragEnd(e, field)}
-								>
-									{#if $view == 'build' && $selectedField?.htmlAttributes?.id === field.htmlAttributes.id && !$opts.disableDragNDropComponents}
-										<button
-											type="button"
-											class="mobile-drag-handle"
-											aria-label={`Drag ${field.labelAttributes?.label ?? field.componentName} to reorder`}
-											title="Drag to reorder"
-											on:pointerdown={(e) => startTouchDrag(e, field)}
-										>
-											<Icon type="VerticalGrip" size="18px" />
-										</button>
-									{/if}
+								{#key $fieldRenderVersions[field.htmlAttributes?.id ?? ''] ?? 0}
+									<div
+										in:fade|global={{ duration: 120 }}
+										class="{CScope('control')} col"
+										style:display={field.hidden ? 'none' : undefined}
+										class:selected={$selectedField?.htmlAttributes?.id === field.htmlAttributes.id}
+										class:touch-dragging={touchDrag?.sourceId === field.htmlAttributes.id}
+										class:drop-before={touchDrag?.targetId === field.htmlAttributes.id &&
+											touchDrag?.position === 'before'}
+										class:drop-after={touchDrag?.targetId === field.htmlAttributes.id &&
+											touchDrag?.position === 'after'}
+										data-sfb-field-id={field.htmlAttributes.id}
+										style:justify-content={justifyContent}
+										draggable={$view == 'build' &&
+											!$opts.disableDragNDropComponents &&
+											!pointerInsideComponent}
+										on:click={() => $view == 'build' && QuickMenuUtils.selectField(field)}
+										on:pointerover={(e) =>
+											$view == 'build' && !$isDraggingStore && QuickMenuUtils.pointerOver(e, field)}
+										on:pointerleave={(e) =>
+											!pointerInsideComponent && QuickMenuUtils.pointerLeave(e, field)}
+										on:dragstart={(e) =>
+											$view == 'build' && DnD.componentDragStart(e, field, rowIndex, fieldIndex)}
+										on:dragenter={(e) =>
+											$view == 'build' && DnD.componentDragEnter(e, field, rowIndex)}
+										on:dragover={(e) => $view == 'build' && DnD.componentDragOver(e, field)}
+										on:dragend={(e) => $view == 'build' && DnD.componentDragEnd(e, field)}
+									>
+										{#if $view == 'build' && $selectedField?.htmlAttributes?.id === field.htmlAttributes.id && !$opts.disableDragNDropComponents}
+											<button
+												type="button"
+												class="mobile-drag-handle"
+												aria-label={`Drag ${field.labelAttributes?.label ?? field.componentName} to reorder`}
+												title="Drag to reorder"
+												on:pointerdown={(e) => startTouchDrag(e, field)}
+											>
+												<Icon type="VerticalGrip" size="18px" />
+											</button>
+										{/if}
 
-									<span class={CScope('component-wrap')}>
-										<!-- Quick Menu -->
-										<div class="quick-menu">
-											{#if $selectedField?.htmlAttributes?.id === field.htmlAttributes.id || (isPointerOver && pointerOverField == field)}
-												<FieldQuickMenu
-													{field}
-													{tab}
-													componentOptions={componentImport.componentOptions}
-												/>
-											{/if}
-										</div>
+										<span class={CScope('component-wrap')}>
+											<!-- Quick Menu -->
+											<div class="quick-menu">
+												{#if $selectedField?.htmlAttributes?.id === field.htmlAttributes.id || (isPointerOver && pointerOverField == field)}
+													<FieldQuickMenu
+														{field}
+														{tab}
+														componentOptions={componentImport.componentOptions}
+													/>
+												{/if}
+											</div>
 
-										<!-- Dynamic Component -->
-										<svelte:component
-											this={componentImport.component}
-											componentOptions={componentImport.componentOptions}
-											{tab}
-											bind:field
-											bind:this={$componentInstances[field.htmlAttributes?.id ?? '']}
-											on:pointerleave={onPointerLeaveComponent}
-											on:pointerenter={onPointerEnterComponent}
-										/>
-									</span>
-								</div>
+											<!-- Dynamic Component -->
+											<svelte:component
+												this={componentImport.component}
+												componentOptions={componentImport.componentOptions}
+												{tab}
+												bind:field
+												bind:this={$componentInstances[field.htmlAttributes?.id ?? '']}
+												on:pointerleave={onPointerLeaveComponent}
+												on:pointerenter={onPointerEnterComponent}
+											/>
+										</span>
+									</div>
+								{/key}
 
 								<!-- Right Dropzone -->
 								{#if DnD.showRightDropzone(isDragging, dropTargetRowIndex, rowIndex, row, fieldIndex, $isComponentSelectionDragging)}
@@ -284,7 +294,7 @@
 {/if}
 
 <style>
-	.svelte-fb-row {
+	:global(.svelte-fb-row) {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: flex-end;
@@ -295,7 +305,7 @@
 		border-radius: 8px;
 	}
 
-	.svelte-fb-control {
+	:global(.svelte-fb-control) {
 		position: relative;
 		display: flex;
 		align-items: flex-start;
@@ -360,27 +370,27 @@
 		display: none;
 	}
 
-	.svelte-fb-component-wrap {
+	:global(.svelte-fb-component-wrap) {
 		flex-grow: 1;
 		min-width: 0;
 		line-height: 20px;
 	}
 
-	.svelte-fb-component-wrap :global(input),
-	.svelte-fb-component-wrap :global(select),
-	.svelte-fb-component-wrap :global(textarea) {
+	:global(.svelte-fb-component-wrap input),
+	:global(.svelte-fb-component-wrap select),
+	:global(.svelte-fb-component-wrap textarea) {
 		font-size: 16px;
 		line-height: 1.5;
 	}
 
 	@media (max-width: 900px) {
-		.svelte-fb-row {
+		:global(.svelte-fb-row) {
 			flex-direction: column;
 			align-items: stretch;
 			gap: 6px;
 		}
 
-		.svelte-fb-control {
+		:global(.svelte-fb-control) {
 			width: 100%;
 			padding: 14px 12px;
 			margin-bottom: 4px;
@@ -421,7 +431,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.svelte-fb-control {
+		:global(.svelte-fb-control) {
 			transition: none;
 		}
 	}
